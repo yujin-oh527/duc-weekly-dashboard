@@ -1,0 +1,1500 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DUC RE 주간 성과</title>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#f5f6fa;color:#2d3436;font-size:14px}
+header{background:#fff;border-bottom:1px solid #e0e0e0;padding:14px 28px;display:flex;align-items:center;justify-content:space-between}
+header h1{font-size:17px;font-weight:700}
+header span{font-size:12px;color:#888}
+.container{max-width:1400px;margin:0 auto;padding:20px 28px}
+
+/* 월 탭 */
+.month-bar{display:flex;gap:7px;flex-wrap:wrap;margin-bottom:20px}
+.mtab,.btn-all{padding:6px 16px;border:1px solid #ddd;border-radius:20px;background:#fff;
+                font-size:12px;cursor:pointer;transition:.15s;white-space:nowrap}
+.mtab:hover,.btn-all:hover{background:#f0f0ff;border-color:#6c5ce7}
+.mtab.active{background:#6c5ce7;color:#fff;border-color:#6c5ce7;font-weight:600}
+.btn-all.active{background:#2d3436;color:#fff;border-color:#2d3436;font-weight:600}
+
+/* KPI 카드 */
+.kpi-note{font-size:11px;color:#999;margin-bottom:8px}
+.kpi-note .period-str{font-weight:600;color:#6c5ce7}
+.cards{display:grid;grid-template-columns:repeat(6,1fr);gap:10px;margin-bottom:20px}
+.card{background:#fff;border-radius:10px;padding:13px 15px;border:1px solid #ebebeb;position:relative}
+.card .lbl{font-size:10px;color:#999;margin-bottom:3px;text-transform:uppercase;letter-spacing:.4px}
+.card .val{font-size:20px;font-weight:700;line-height:1.2}
+.card .tgt{font-size:10px;margin-top:3px}
+.tgt-ok{color:#00b894}.tgt-ng{color:#e17055}
+.c1 .val{color:#6c5ce7}.c2 .val{color:#0984e3}.c3 .val{color:#00b894}
+.c4 .val{color:#e17055}.c5 .val{color:#fd79a8}.c6 .val{color:#f39c12}
+
+/* 차트 - 동일 비율 2열 */
+.charts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:20px}
+.chart-box{background:#fff;border-radius:10px;padding:16px 18px;border:1px solid #ebebeb}
+.chart-box h2{font-size:12px;font-weight:700;color:#555;margin-bottom:10px}
+
+/* 성과 요약 */
+.summary-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:20px}
+.summary-box{background:#fff;border-radius:10px;padding:16px 18px;border:1px solid #ebebeb}
+.summary-box h3{font-size:12px;font-weight:700;color:#555;margin-bottom:12px;
+                 display:flex;align-items:center;gap:6px}
+.sum-row{display:flex;justify-content:space-between;align-items:center;
+          padding:5px 0;border-bottom:1px solid #f5f5f5;font-size:12px}
+.sum-row:last-child{border-bottom:none}
+.sum-label{color:#777}
+.sum-val{font-weight:600}
+.badge-ok{background:#e8faf2;color:#00856a;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.badge-ng{background:#fff2ee;color:#c0392b;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.badge-partial{background:#fff8e1;color:#f57c00;padding:2px 7px;border-radius:10px;font-size:11px;font-weight:600}
+.direction-box{background:#f8f8ff;border-left:3px solid #6c5ce7;padding:10px 14px;
+                border-radius:0 8px 8px 0;font-size:12px;line-height:1.6;color:#444;margin-top:8px}
+
+/* 상단 3줄 운영 요약 */
+.top-summary-box{background:#fff;border-radius:10px;padding:16px 20px;border:1px solid #ebebeb;
+                  border-left:4px solid #6c5ce7;margin-bottom:16px}
+.ts-title{font-size:13px;font-weight:700;color:#333;margin-bottom:10px}
+.ts-week{font-size:11px;font-weight:400;color:#888;margin-left:8px}
+.ts-line{display:flex;align-items:flex-start;gap:8px;padding:6px 0;border-bottom:1px solid #f5f5f5;font-size:12px;line-height:1.55}
+.ts-line:last-child{border-bottom:none}
+.ts-num{font-weight:700;color:#6c5ce7;min-width:18px;flex-shrink:0;padding-top:1px}
+.ts-label{font-weight:600;color:#555;min-width:75px;flex-shrink:0;padding-top:1px}
+.ts-text{color:#444}
+
+/* 섹션 테이블 */
+.seg-section{background:#fff;border-radius:10px;border:1px solid #ebebeb;margin-bottom:16px;overflow:hidden}
+.seg-section-head{padding:11px 18px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:7px}
+.seg-section-head .dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex-shrink:0}
+.seg-short .seg-section-head{background:#e8faf2;color:#00856a;border-bottom:1px solid #c8eed8}
+.seg-long  .seg-section-head{background:#fff2ee;color:#c0392b;border-bottom:1px solid #fad5c8}
+.seg-total .seg-section-head{background:#f0f0f8;color:#3d3d80;border-bottom:1px solid #d5d5e8}
+.seg-new   .seg-section-head{background:#f0eeff;color:#5b4cb8;border-bottom:1px solid #d6cef8}
+.partial-badge{background:#fff8e1;color:#f57c00;border:1px solid #ffe082;
+                padding:1px 6px;border-radius:8px;font-size:10px;font-weight:600;margin-left:6px}
+table{width:100%;border-collapse:collapse;font-size:12px}
+thead th{background:#f8f9fb;padding:8px 13px;text-align:right;font-weight:600;
+          color:#666;border-bottom:1px solid #e4e4e4;white-space:nowrap}
+thead th:first-child{text-align:left;min-width:140px}
+tbody td{padding:8px 13px;border-bottom:1px solid #f2f2f2;text-align:right}
+tbody td:first-child{text-align:left;color:#444}
+tbody tr:hover td{background:#fafbff}
+tbody tr:last-child td{border-bottom:none}
+.chg-pos{color:#e17055;font-weight:600}.chg-neg{color:#00b894;font-weight:600}.chg-neu{color:#aaa}
+.no-data{text-align:center;padding:40px;color:#aaa;font-size:13px}
+.tr-partial td{background:#fffde7!important}
+
+/* 뷰 탭 */
+.view-tabs{display:flex;gap:6px;margin-bottom:18px}
+.view-tab{padding:7px 20px;border:1px solid #ddd;border-radius:8px;background:#fff;
+           font-size:13px;cursor:pointer;font-weight:500;transition:.15s}
+.view-tab:hover{background:#f0f0ff;border-color:#6c5ce7}
+.view-tab.active{background:#6c5ce7;color:#fff;border-color:#6c5ce7}
+.view-panel{display:none}.view-panel.active{display:block}
+
+/* 특이사항 배지 */
+.alert-line{background:#fff3cd;border-left:3px solid #f0ad4e;border-radius:0 8px 8px 0;
+             padding:8px 14px;font-size:12px;color:#7d4e00;margin-top:6px;line-height:1.55}
+
+/* 운영 예상 탭 */
+.fc-header{font-size:13px;font-weight:700;color:#333;margin-bottom:14px;
+            display:flex;align-items:center;gap:8px}
+.fc-sub{font-size:11px;font-weight:400;color:#888}
+.fc-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:16px}
+.fc-card{background:#fff;border-radius:10px;padding:16px 18px;border:1px solid #ebebeb}
+.fc-card-title{font-size:11px;font-weight:700;color:#888;text-transform:uppercase;
+                letter-spacing:.4px;margin-bottom:10px}
+.fc-row{display:flex;justify-content:space-between;align-items:center;
+         padding:5px 0;border-bottom:1px solid #f5f5f5;font-size:12px}
+.fc-row:last-child{border-bottom:none}
+.fc-lbl{color:#666}.fc-val{font-weight:600}
+.fc-chg-pos{color:#e17055;font-weight:600}.fc-chg-neg{color:#00b894;font-weight:600}
+.fc-chg-neu{color:#aaa}
+.fc-analysis{background:#fff;border-radius:10px;padding:18px 20px;border:1px solid #ebebeb;margin-bottom:16px}
+.fc-analysis h3{font-size:13px;font-weight:700;color:#555;margin-bottom:12px}
+.fc-section{margin-bottom:12px}
+.fc-section-title{font-size:11px;font-weight:700;color:#6c5ce7;margin-bottom:6px;
+                   text-transform:uppercase;letter-spacing:.4px}
+.fc-improve{font-size:12px;color:#444;line-height:1.9;margin-bottom:8px;padding:4px 0}
+.fc-summary{font-size:13px;font-weight:500;color:#2d3436;
+             padding:4px 0 10px;line-height:1.6;border-bottom:1px solid #f0f0f0;margin-bottom:10px}
+.fc-good{background:#e8faf2;border-left:3px solid #00b894;border-radius:0 8px 8px 0;
+          padding:9px 14px;font-size:12px;color:#444;line-height:1.7;margin-bottom:8px}
+.fc-warn{background:#fff3cd;border-left:3px solid #f0ad4e;border-radius:0 8px 8px 0;
+          padding:9px 14px;font-size:12px;color:#7d4e00;line-height:1.7;margin-bottom:8px}
+.fc-no-partial{text-align:center;padding:60px 20px;color:#aaa;font-size:13px;
+               background:#fff;border-radius:10px;border:1px solid #ebebeb}
+.fc-col-header{display:grid;grid-template-columns:3fr 2fr 2fr 2fr;padding:4px 0 6px;
+               font-size:10px;color:#aaa;font-weight:600;border-bottom:1px solid #ebebeb;
+               margin-bottom:4px;text-align:right}
+.fc-col-header span:first-child{text-align:left}
+.fc-row-3col{display:grid;grid-template-columns:3fr 2fr 2fr 2fr;padding:5px 0;
+             border-bottom:1px solid #f5f5f5;font-size:12px;align-items:center;text-align:right}
+.fc-row-3col:last-child{border-bottom:none}
+.fc-row-3col .fc-lbl{text-align:left}
+.fc-val-cmp{color:#888;font-weight:400}
+
+@media(max-width:1100px){
+  .cards{grid-template-columns:repeat(3,1fr)}
+  .charts,.summary-grid,.fc-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){.cards{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<header>
+  <h1>DUC RE 주간 성과</h1>
+  <span>마지막 업데이트: 2026-04-16 15:45</span>
+</header>
+
+<div class="container">
+
+  <!-- 뷰 탭 -->
+  <div class="view-tabs">
+    <button class="view-tab active" onclick="switchView('check',this)">[이상 데이터 체크]</button>
+    <button class="view-tab" onclick="switchView('analysis',this)">지표 분석 &amp; 주의사항</button>
+    <button class="view-tab" onclick="switchView('main',this)">주간 성과</button>
+    <button class="view-tab" onclick="switchView('forecast',this)">주간 운영 예상</button>
+  </div>
+
+  <!-- ── 패널 0: 이상 데이터 체크 ── -->
+  <div id="panel-check" class="view-panel active">
+    <div id="checkContent"></div>
+  </div>
+
+  <!-- ── 패널 1: 주간 성과 ── -->
+  <div id="panel-main" class="view-panel">
+
+    <div class="month-bar">
+      <button class="btn-all active" onclick="selAll(this)">전체</button>
+      <button class="mtab" data-m="2026-04" onclick="selMonth(this)">2026년 4월</button>
+<button class="mtab" data-m="2026-03" onclick="selMonth(this)">2026년 3월</button>
+<button class="mtab" data-m="2026-02" onclick="selMonth(this)">2026년 2월</button>
+<button class="mtab" data-m="2026-01" onclick="selMonth(this)">2026년 1월</button>
+
+    </div>
+
+    <!-- 상단 3줄 운영 요약 -->
+    <div id="topSummary"></div>
+
+    <!-- KPI 카드 (기간 집계 기준) -->
+    <p class="kpi-note">기간 지표: <span class="period-str" id="periodStr">전체 기간 집계</span>
+       <span style="color:#aaa;margin-left:8px">(각 유저의 기간 내 누적 매출 기준)</span></p>
+    <div class="cards">
+      <div class="card c1"><div class="lbl">복귀 유입자</div><div class="val" id="k-users">-</div></div>
+      <div class="card c2"><div class="lbl">복귀 구매자</div><div class="val" id="k-buyers">-</div></div>
+      <div class="card c3">
+        <div class="lbl">PUR (목표 19.1%)</div>
+        <div class="val" id="k-rate">-</div>
+        <div class="tgt" id="k-rate-tgt"></div>
+      </div>
+      <div class="card c4"><div class="lbl">복귀 매출</div><div class="val" id="k-rev">-</div></div>
+      <div class="card c5">
+        <div class="lbl">ARPPU (목표 $28.5)</div>
+        <div class="val" id="k-arpu">-</div>
+        <div class="tgt" id="k-arpu-tgt"></div>
+      </div>
+      <div class="card c6"><div class="lbl">ARPPU</div><div class="val" id="k-arppu">-</div></div>
+    </div>
+
+    <!-- 차트 (1:1 동일 비율) -->
+    <div class="charts">
+      <div class="chart-box">
+        <h2>유입자 추이  (복귀장기 + 복귀단기 + 신규 / PUR %)</h2>
+        <canvas id="usersChart" height="130"></canvas>
+      </div>
+      <div class="chart-box">
+        <h2>매출 추이  (복귀장기 + 복귀단기 + 신규 / 전주대비 %)</h2>
+        <canvas id="revChart" height="130"></canvas>
+      </div>
+    </div>
+
+    <!-- 성과 요약 -->
+    <div class="summary-grid">
+      <div class="summary-box">
+        <h3>전주 대비 성과</h3>
+        <div id="sumWow"></div>
+      </div>
+      <div class="summary-box">
+        <h3>목표 달성 현황 &amp; 운영 방향</h3>
+        <div id="sumTarget"></div>
+      </div>
+    </div>
+
+    <!-- 섹션별 테이블 -->
+    <div id="tables"><div class="no-data">데이터가 없습니다.</div></div>
+
+  </div><!-- /panel-main -->
+
+  <!-- ── 패널 2: 주간 운영 예상 ── -->
+  <div id="panel-forecast" class="view-panel">
+    <div id="forecastContent"></div>
+  </div>
+
+  <!-- ── 패널 3: 지표 분석 & 주의사항 ── -->
+  <div id="panel-analysis" class="view-panel">
+    <div id="analysisContent"></div>
+  </div>
+
+</div>
+
+<script>
+const ALL_WEEKS  = [{"week_end": "2026-04-15", "week_start": "2026-04-09", "week_label": "4월 9일~4월 15일", "month_key": "2026-04", "month_label": "2026년 4월", "is_partial": false, "segments": [{"label": "신규", "users": 2269, "purchasers": 45, "purchase_rate": 1.98, "rev": 1086.78, "arpu": 0.48, "arppu": 24.15}, {"label": "복귀 (단기 <28일)", "users": 55000, "purchasers": 3080, "purchase_rate": 5.6, "rev": 32593.82, "arpu": 0.59, "arppu": 10.58}, {"label": "복귀 (장기 ≥28일)", "users": 2093, "purchasers": 96, "purchase_rate": 4.59, "rev": 3865.18, "arpu": 1.85, "arppu": 40.26}], "total": {"users": 59362, "purchasers": 3221, "purchase_rate": 5.43, "rev": 37545.78, "arpu": 0.63, "arppu": 11.66}}, {"week_end": "2026-04-08", "week_start": "2026-04-02", "week_label": "4월 2일~4월 8일", "month_key": "2026-04", "month_label": "2026년 4월", "is_partial": false, "segments": [{"label": "신규", "users": 1670, "purchasers": 62, "purchase_rate": 3.71, "rev": 2535.96, "arpu": 1.52, "arppu": 40.9}, {"label": "복귀 (단기 <28일)", "users": 36947, "purchasers": 6005, "purchase_rate": 16.25, "rev": 48937.39, "arpu": 1.32, "arppu": 8.15}, {"label": "복귀 (장기 ≥28일)", "users": 1423, "purchasers": 131, "purchase_rate": 9.21, "rev": 5489.43, "arpu": 3.86, "arppu": 41.9}], "total": {"users": 40040, "purchasers": 6198, "purchase_rate": 15.48, "rev": 56962.78, "arpu": 1.42, "arppu": 9.19}}, {"week_end": "2026-04-01", "week_start": "2026-03-26", "week_label": "3월 26일~4월 1일", "month_key": "2026-03", "month_label": "2026년 3월", "is_partial": false, "segments": [{"label": "신규", "users": 1579, "purchasers": 43, "purchase_rate": 2.72, "rev": 2196.13, "arpu": 1.39, "arppu": 51.07}, {"label": "복귀 (단기 <28일)", "users": 27043, "purchasers": 5616, "purchase_rate": 20.77, "rev": 40614.35, "arpu": 1.5, "arppu": 7.23}, {"label": "복귀 (장기 ≥28일)", "users": 1355, "purchasers": 114, "purchase_rate": 8.41, "rev": 5469.96, "arpu": 4.04, "arppu": 47.98}], "total": {"users": 29977, "purchasers": 5773, "purchase_rate": 19.26, "rev": 48280.44, "arpu": 1.61, "arppu": 8.36}}, {"week_end": "2026-03-25", "week_start": "2026-03-19", "week_label": "3월 19일~3월 25일", "month_key": "2026-03", "month_label": "2026년 3월", "is_partial": false, "segments": [{"label": "신규", "users": 1739, "purchasers": 38, "purchase_rate": 2.19, "rev": 1094.34, "arpu": 0.63, "arppu": 28.8}, {"label": "복귀 (단기 <28일)", "users": 26458, "purchasers": 5413, "purchase_rate": 20.46, "rev": 41286.06, "arpu": 1.56, "arppu": 7.63}, {"label": "복귀 (장기 ≥28일)", "users": 1243, "purchasers": 87, "purchase_rate": 7.0, "rev": 3017.83, "arpu": 2.43, "arppu": 34.69}], "total": {"users": 29440, "purchasers": 5538, "purchase_rate": 18.81, "rev": 45398.23, "arpu": 1.54, "arppu": 8.2}}, {"week_end": "2026-03-18", "week_start": "2026-03-12", "week_label": "3월 12일~3월 18일", "month_key": "2026-03", "month_label": "2026년 3월", "is_partial": false, "segments": [{"label": "신규", "users": 2300, "purchasers": 52, "purchase_rate": 2.26, "rev": 1253.56, "arpu": 0.55, "arppu": 24.11}, {"label": "복귀 (단기 <28일)", "users": 23513, "purchasers": 5440, "purchase_rate": 23.14, "rev": 39392.52, "arpu": 1.68, "arppu": 7.24}, {"label": "복귀 (장기 ≥28일)", "users": 1341, "purchasers": 112, "purchase_rate": 8.35, "rev": 2919.49, "arpu": 2.18, "arppu": 26.07}], "total": {"users": 27154, "purchasers": 5604, "purchase_rate": 20.64, "rev": 43565.57, "arpu": 1.6, "arppu": 7.77}}, {"week_end": "2026-03-11", "week_start": "2026-03-05", "week_label": "3월 5일~3월 11일", "month_key": "2026-03", "month_label": "2026년 3월", "is_partial": false, "segments": [{"label": "신규", "users": 5124, "purchasers": 63, "purchase_rate": 1.23, "rev": 970.03, "arpu": 0.19, "arppu": 15.4}, {"label": "복귀 (단기 <28일)", "users": 26046, "purchasers": 5547, "purchase_rate": 21.3, "rev": 37215.95, "arpu": 1.43, "arppu": 6.71}, {"label": "복귀 (장기 ≥28일)", "users": 1954, "purchasers": 95, "purchase_rate": 4.86, "rev": 2364.87, "arpu": 1.21, "arppu": 24.89}], "total": {"users": 33124, "purchasers": 5705, "purchase_rate": 17.22, "rev": 40550.85, "arpu": 1.22, "arppu": 7.11}}, {"week_end": "2026-03-04", "week_start": "2026-02-26", "week_label": "2월 26일~3월 4일", "month_key": "2026-02", "month_label": "2026년 2월", "is_partial": false, "segments": [{"label": "신규", "users": 5153, "purchasers": 63, "purchase_rate": 1.22, "rev": 1426.1, "arpu": 0.28, "arppu": 22.64}, {"label": "복귀 (단기 <28일)", "users": 27538, "purchasers": 5657, "purchase_rate": 20.54, "rev": 39319.35, "arpu": 1.43, "arppu": 6.95}, {"label": "복귀 (장기 ≥28일)", "users": 2420, "purchasers": 111, "purchase_rate": 4.59, "rev": 4084.76, "arpu": 1.69, "arppu": 36.8}], "total": {"users": 35111, "purchasers": 5831, "purchase_rate": 16.61, "rev": 44830.21, "arpu": 1.28, "arppu": 7.69}}, {"week_end": "2026-02-25", "week_start": "2026-02-19", "week_label": "2월 19일~2월 25일", "month_key": "2026-02", "month_label": "2026년 2월", "is_partial": false, "segments": [{"label": "신규", "users": 3461, "purchasers": 59, "purchase_rate": 1.7, "rev": 2091.0, "arpu": 0.6, "arppu": 35.44}, {"label": "복귀 (단기 <28일)", "users": 27335, "purchasers": 5361, "purchase_rate": 19.61, "rev": 33601.45, "arpu": 1.23, "arppu": 6.27}, {"label": "복귀 (장기 ≥28일)", "users": 1662, "purchasers": 91, "purchase_rate": 5.48, "rev": 2501.98, "arpu": 1.51, "arppu": 27.49}], "total": {"users": 32458, "purchasers": 5511, "purchase_rate": 16.98, "rev": 38194.43, "arpu": 1.18, "arppu": 6.93}}, {"week_end": "2026-02-18", "week_start": "2026-02-12", "week_label": "2월 12일~2월 18일", "month_key": "2026-02", "month_label": "2026년 2월", "is_partial": false, "segments": [{"label": "신규", "users": 6193, "purchasers": 37, "purchase_rate": 0.6, "rev": 731.64, "arpu": 0.12, "arppu": 19.77}, {"label": "복귀 (단기 <28일)", "users": 27389, "purchasers": 5428, "purchase_rate": 19.82, "rev": 37192.64, "arpu": 1.36, "arppu": 6.85}, {"label": "복귀 (장기 ≥28일)", "users": 2084, "purchasers": 107, "purchase_rate": 5.13, "rev": 5639.36, "arpu": 2.71, "arppu": 52.7}], "total": {"users": 35666, "purchasers": 5572, "purchase_rate": 15.62, "rev": 43563.64, "arpu": 1.22, "arppu": 7.82}}, {"week_end": "2026-02-11", "week_start": "2026-02-05", "week_label": "2월 5일~2월 11일", "month_key": "2026-02", "month_label": "2026년 2월", "is_partial": false, "segments": [{"label": "신규", "users": 6648, "purchasers": 49, "purchase_rate": 0.74, "rev": 1215.27, "arpu": 0.18, "arppu": 24.8}, {"label": "복귀 (단기 <28일)", "users": 40239, "purchasers": 5565, "purchase_rate": 13.83, "rev": 39425.8, "arpu": 0.98, "arppu": 7.08}, {"label": "복귀 (장기 ≥28일)", "users": 3308, "purchasers": 111, "purchase_rate": 3.36, "rev": 5766.07, "arpu": 1.74, "arppu": 51.95}], "total": {"users": 50195, "purchasers": 5725, "purchase_rate": 11.41, "rev": 46407.14, "arpu": 0.92, "arppu": 8.11}}, {"week_end": "2026-02-04", "week_start": "2026-01-29", "week_label": "1월 29일~2월 4일", "month_key": "2026-01", "month_label": "2026년 1월", "is_partial": false, "segments": [{"label": "신규", "users": 26071, "purchasers": 63, "purchase_rate": 0.24, "rev": 1166.73, "arpu": 0.04, "arppu": 18.52}, {"label": "복귀 (단기 <28일)", "users": 103577, "purchasers": 5864, "purchase_rate": 5.66, "rev": 35843.28, "arpu": 0.35, "arppu": 6.11}, {"label": "복귀 (장기 ≥28일)", "users": 5456, "purchasers": 92, "purchase_rate": 1.69, "rev": 2205.08, "arpu": 0.4, "arppu": 23.97}], "total": {"users": 135104, "purchasers": 6019, "purchase_rate": 4.46, "rev": 39215.09, "arpu": 0.29, "arppu": 6.52}}, {"week_end": "2026-01-28", "week_start": "2026-01-22", "week_label": "1월 22일~1월 28일", "month_key": "2026-01", "month_label": "2026년 1월", "is_partial": false, "segments": [{"label": "신규", "users": 12169, "purchasers": 63, "purchase_rate": 0.52, "rev": 1281.06, "arpu": 0.11, "arppu": 20.33}, {"label": "복귀 (단기 <28일)", "users": 104146, "purchasers": 5556, "purchase_rate": 5.33, "rev": 39711.59, "arpu": 0.38, "arppu": 7.15}, {"label": "복귀 (장기 ≥28일)", "users": 6150, "purchasers": 122, "purchase_rate": 1.98, "rev": 4265.37, "arpu": 0.69, "arppu": 34.96}], "total": {"users": 122465, "purchasers": 5741, "purchase_rate": 4.69, "rev": 45258.02, "arpu": 0.37, "arppu": 7.88}}, {"week_end": "2026-01-21", "week_start": "2026-01-15", "week_label": "1월 15일~1월 21일", "month_key": "2026-01", "month_label": "2026년 1월", "is_partial": false, "segments": [{"label": "신규", "users": 2998, "purchasers": 58, "purchase_rate": 1.93, "rev": 1365.86, "arpu": 0.46, "arppu": 23.55}, {"label": "복귀 (단기 <28일)", "users": 66608, "purchasers": 5149, "purchase_rate": 7.73, "rev": 60837.17, "arpu": 0.91, "arppu": 11.82}, {"label": "복귀 (장기 ≥28일)", "users": 4141, "purchasers": 122, "purchase_rate": 2.95, "rev": 3866.19, "arpu": 0.93, "arppu": 31.69}], "total": {"users": 73747, "purchasers": 5329, "purchase_rate": 7.23, "rev": 66069.22, "arpu": 0.9, "arppu": 12.4}}, {"week_end": "2026-01-14", "week_start": "2026-01-08", "week_label": "1월 8일~1월 14일", "month_key": "2026-01", "month_label": "2026년 1월", "is_partial": false, "segments": [{"label": "신규", "users": 3998, "purchasers": 67, "purchase_rate": 1.68, "rev": 979.33, "arpu": 0.24, "arppu": 14.62}, {"label": "복귀 (단기 <28일)", "users": 39203, "purchasers": 5230, "purchase_rate": 13.34, "rev": 72228.66, "arpu": 1.84, "arppu": 13.81}, {"label": "복귀 (장기 ≥28일)", "users": 3772, "purchasers": 133, "purchase_rate": 3.53, "rev": 5078.02, "arpu": 1.35, "arppu": 38.18}], "total": {"users": 46973, "purchasers": 5430, "purchase_rate": 11.56, "rev": 78286.01, "arpu": 1.67, "arppu": 14.42}}, {"week_end": "2026-01-07", "week_start": "2026-01-01", "week_label": "1월 1일~1월 7일", "month_key": "2026-01", "month_label": "2026년 1월", "is_partial": false, "segments": [{"label": "신규", "users": 3679, "purchasers": 76, "purchase_rate": 2.07, "rev": 1973.15, "arpu": 0.54, "arppu": 25.96}, {"label": "복귀 (단기 <28일)", "users": 35659, "purchasers": 4484, "purchase_rate": 12.57, "rev": 48771.52, "arpu": 1.37, "arppu": 10.88}, {"label": "복귀 (장기 ≥28일)", "users": 3722, "purchasers": 117, "purchase_rate": 3.14, "rev": 3801.59, "arpu": 1.02, "arppu": 32.49}], "total": {"users": 43060, "purchasers": 4677, "purchase_rate": 10.86, "rev": 54546.26, "arpu": 1.27, "arppu": 11.66}}];
+const PERIODS    = {"2026-04": {"start": "2026-04-02", "end": "2026-04-15", "segments": [{"label": "신규", "users": 3945, "purchasers": 122, "purchase_rate": 3.09, "rev": 5170.1, "arpu": 1.31, "arppu": 42.38}, {"label": "복귀 (단기 <28일)", "users": 67924, "purchasers": 9128, "purchase_rate": 13.44, "rev": 133787.01, "arpu": 1.97, "arppu": 14.66}, {"label": "복귀 (장기 ≥28일)", "users": 3536, "purchasers": 269, "purchase_rate": 7.61, "rev": 12889.1, "arpu": 3.65, "arppu": 47.91}], "total": {"users": 75405, "purchasers": 9519, "purchase_rate": 12.62, "rev": 151846.21, "arpu": 2.01, "arppu": 15.95}}, "2026-03": {"start": "2026-03-05", "end": "2026-04-01", "segments": [{"label": "신규", "users": 10758, "purchasers": 262, "purchase_rate": 2.44, "rev": 7864.24, "arpu": 0.73, "arppu": 30.02}, {"label": "복귀 (단기 <28일)", "users": 46117, "purchasers": 12935, "purchase_rate": 28.05, "rev": 412853.46, "arpu": 8.95, "arppu": 31.92}, {"label": "복귀 (장기 ≥28일)", "users": 5913, "purchasers": 531, "purchase_rate": 8.98, "rev": 32192.39, "arpu": 5.44, "arppu": 60.63}], "total": {"users": 62788, "purchasers": 13728, "purchase_rate": 21.86, "rev": 452910.09, "arpu": 7.21, "arppu": 32.99}}, "2026-02": {"start": "2026-02-05", "end": "2026-03-04", "segments": [{"label": "신규", "users": 21480, "purchasers": 305, "purchase_rate": 1.42, "rev": 13028.32, "arpu": 0.61, "arppu": 42.72}, {"label": "복귀 (단기 <28일)", "users": 58641, "purchasers": 12378, "purchase_rate": 21.11, "rev": 377940.12, "arpu": 6.44, "arppu": 30.53}, {"label": "복귀 (장기 ≥28일)", "users": 9486, "purchasers": 570, "purchase_rate": 6.01, "rev": 48213.33, "arpu": 5.08, "arppu": 84.58}], "total": {"users": 89607, "purchasers": 13253, "purchase_rate": 14.79, "rev": 439181.77, "arpu": 4.9, "arppu": 33.14}}, "2026-01": {"start": "2026-01-01", "end": "2026-02-04", "segments": [{"label": "신규", "users": 48950, "purchasers": 487, "purchase_rate": 0.99, "rev": 15660.54, "arpu": 0.32, "arppu": 32.16}, {"label": "복귀 (단기 <28일)", "users": 159996, "purchasers": 15534, "purchase_rate": 9.71, "rev": 915596.48, "arpu": 5.72, "arppu": 58.94}, {"label": "복귀 (장기 ≥28일)", "users": 23244, "purchasers": 852, "purchase_rate": 3.67, "rev": 42469.76, "arpu": 1.83, "arppu": 49.85}], "total": {"users": 232190, "purchasers": 16873, "purchase_rate": 7.27, "rev": 973726.78, "arpu": 4.19, "arppu": 57.71}}, "all": {"start": "2026-01-01", "end": "2026-04-15", "segments": [{"label": "신규", "users": 85219, "purchasers": 1483, "purchase_rate": 1.74, "rev": 70204.54, "arpu": 0.82, "arppu": 47.34}, {"label": "복귀 (단기 <28일)", "users": 217025, "purchasers": 28145, "purchase_rate": 12.97, "rev": 4456446.14, "arpu": 20.53, "arppu": 158.34}, {"label": "복귀 (장기 ≥28일)", "users": 40892, "purchasers": 2933, "purchase_rate": 7.17, "rev": 254940.5, "arpu": 6.23, "arppu": 86.92}], "total": {"users": 343136, "purchasers": 32561, "purchase_rate": 9.49, "rev": 4781591.18, "arpu": 13.93, "arppu": 146.85}}};
+const PUR_TARGET  = 19.1;
+const ARPPU_TARGET = 28.5;
+
+const SEG_COLORS = {
+  "신규":             "#a29bfe",
+  "복귀 (단기 <28일)": "#00b894",
+  "복귀 (장기 ≥28일)": "#e17055",
+};
+const SEGS = [
+  {key:"short", label:"단기복귀 (<28일)", segLabel:"복귀 (단기 <28일)", cls:"seg-short", dot:"#00b894"},
+  {key:"long",  label:"장기복귀 (≥28일)",  segLabel:"복귀 (장기 ≥28일)", cls:"seg-long",  dot:"#e17055"},
+  {key:"total", label:"단기복귀 + 장기복귀 전체", segLabel:null, cls:"seg-total", dot:"#6c5ce7"},
+  {key:"new",   label:"신규",               segLabel:"신규",              cls:"seg-new",  dot:"#a29bfe"},
+];
+
+let curMonth = null;
+let usersChart = null, revChart = null;
+
+// ── 필터
+function getWeeks() {
+  const ws = curMonth ? ALL_WEEKS.filter(w => w.month_key === curMonth) : ALL_WEEKS;
+  return [...ws].sort((a,b) => a.week_end < b.week_end ? -1 : 1);
+}
+function selMonth(el) {
+  curMonth = el.dataset.m;
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.btn-all').classList.remove('active');
+  el.classList.add('active');
+  refresh();
+}
+function selAll(el) {
+  curMonth = null;
+  document.querySelectorAll('.mtab').forEach(t=>t.classList.remove('active'));
+  el.classList.add('active');
+  refresh();
+}
+
+// ── 포맷
+function fmtN(n, dec=0) {
+  if(n==null||isNaN(n)) return '-';
+  return Number(n).toLocaleString('ko-KR',{maximumFractionDigits:dec,minimumFractionDigits:dec});
+}
+function chgHtml(cur, prev) {
+  if(prev==null||prev===0) return '<span class="chg-neu">-</span>';
+  const pct = ((cur-prev)/Math.abs(prev)*100).toFixed(1);
+  if(pct>0)  return `<span class="chg-pos">+${pct}%</span>`;
+  if(pct<0)  return `<span class="chg-neg">${pct}%</span>`;
+  return '<span class="chg-neu">0.0%</span>';
+}
+function badge(ok, text) {
+  return ok ? `<span class="badge-ok">${text}</span>` : `<span class="badge-ng">${text}</span>`;
+}
+
+// ── 세그먼트 추출
+function getSeg(week, segLabel) {
+  if(segLabel===null) {
+    const re=week.segments.filter(s=>s.label!=="신규");
+    const u=re.reduce((s,x)=>s+x.users,0),p=re.reduce((s,x)=>s+x.purchasers,0),r=re.reduce((s,x)=>s+x.rev,0);
+    return {users:u,purchasers:p,rev:r,
+             purchase_rate:u?(p/u*100).toFixed(2):0,
+             arpu:u?(r/u).toFixed(2):0,arppu:p?(r/p).toFixed(2):0};
+  }
+  return week.segments.find(s=>s.label===segLabel)||null;
+}
+function getPeriodSeg(pdata, segLabel) {
+  if(!pdata) return null;
+  if(segLabel===null) {
+    const re=pdata.segments.filter(s=>s.label!=="신규");
+    const u=re.reduce((s,x)=>s+x.users,0),p=re.reduce((s,x)=>s+x.purchasers,0),r=re.reduce((s,x)=>s+x.rev,0);
+    return {users:u,purchasers:p,rev:r,purchase_rate:u?(p/u*100).toFixed(2):0,
+             arpu:u?(r/u).toFixed(2):0,arppu:p?(r/p).toFixed(2):0};
+  }
+  return pdata.segments.find(s=>s.label===segLabel)||null;
+}
+
+// ── 상단 3줄 운영 요약 (최신 완성 주차 vs 직전 완성 주차)
+function updateTopSummary(weeks) {
+  const el = document.getElementById('topSummary');
+  const complete = weeks.filter(w => !w.is_partial);
+  if(complete.length < 2) { el.innerHTML = ''; return; }
+
+  const latest = complete[complete.length-1];
+  const prev   = complete[complete.length-2];
+  const lRe    = getSeg(latest, null);
+  const pRe    = getSeg(prev,   null);
+
+  const userChgPct = pRe.users ? ((lRe.users - pRe.users) / Math.abs(pRe.users) * 100).toFixed(1) : null;
+  const revChgPct  = pRe.rev   ? ((lRe.rev   - pRe.rev)   / Math.abs(pRe.rev)   * 100).toFixed(1) : null;
+  const lPUR  = lRe.users ? parseFloat((lRe.purchasers / lRe.users * 100).toFixed(1)) : 0;
+  const lARPU  = lRe.users       ? parseFloat((lRe.rev / lRe.users).toFixed(2))       : 0;
+  const lARPPU = lRe.purchasers  ? parseFloat((lRe.rev / lRe.purchasers).toFixed(2))  : 0;
+
+  // ① 유입자 추이
+  const uSign = userChgPct > 0 ? '▲' : (userChgPct < 0 ? '▼' : '→');
+  const uAbs  = userChgPct != null ? Math.abs(userChgPct) : null;
+  let userMsg;
+  if(userChgPct === null) {
+    userMsg = `복귀 유입 ${fmtN(lRe.users)}명 — 이전 주차 비교 불가.`;
+  } else if(Number(userChgPct) > 0) {
+    userMsg = `복귀 유입 ${fmtN(lRe.users)}명 (${uSign}${uAbs}%, 전주 ${fmtN(pRe.users)}명) — 재방문 모수 확대, 매출 성장 여건 개선.`;
+  } else if(Number(userChgPct) < 0) {
+    userMsg = `복귀 유입 ${fmtN(lRe.users)}명 (${uSign}${uAbs}%, 전주 ${fmtN(pRe.users)}명) — 유입 감소, 복귀 촉진 푸시·프로모션 재점검 필요.`;
+  } else {
+    userMsg = `복귀 유입 ${fmtN(lRe.users)}명 (전주 동일) — 볼륨 안정. 구매 전환율 개선으로 매출 성장 도모.`;
+  }
+
+  // ② 매출 추이
+  const rSign = revChgPct > 0 ? '▲' : (revChgPct < 0 ? '▼' : '→');
+  const rAbs  = revChgPct != null ? Math.abs(revChgPct) : null;
+  let revMsg;
+  if(revChgPct === null) {
+    revMsg = `복귀 매출 $${fmtN(lRe.rev,0)} — 이전 주차 비교 불가.`;
+  } else if(Number(revChgPct) > 0) {
+    revMsg = `복귀 매출 $${fmtN(lRe.rev,0)} (${rSign}${rAbs}%, 전주 $${fmtN(pRe.rev,0)}) — 매출 성장. PUR·ARPPU 추세 유지 방향 운영.`;
+  } else if(Number(revChgPct) < 0) {
+    revMsg = `복귀 매출 $${fmtN(lRe.rev,0)} (${rSign}${rAbs}%, 전주 $${fmtN(pRe.rev,0)}) — 매출 하락. ARPPU·PUR 취약 지표 집중 개선 필요.`;
+  } else {
+    revMsg = `복귀 매출 $${fmtN(lRe.rev,0)} (전주 동일) — 매출 정체. 구매 단가 또는 전환율 개선 여지 탐색.`;
+  }
+
+  // ③ 운영 방향성 & KPI 달성 방안
+  const purOk   = lPUR   >= PUR_TARGET;
+  const arppuOk = lARPPU >= ARPPU_TARGET;
+  let opMsg;
+  if(!purOk && !arppuOk) {
+    opMsg = `복귀 PUR ${lPUR}%(목표 19.1%) · ARPPU $${lARPPU}(목표 $28.5) 모두 미달 — 복귀 직후 첫 결제 허들 점검 및 고가 패키지 노출 우선 강화.`;
+  } else if(purOk && arppuOk) {
+    opMsg = `복귀 PUR ${lPUR}% · ARPPU $${lARPPU} 목표 달성 — 현 전략 유지하며 복귀 유입 볼륨 확대 및 장기복귀 세그먼트 비중 강화 고려.`;
+  } else if(!purOk) {
+    opMsg = `ARPPU $${lARPPU} 달성 / PUR ${lPUR}%(목표 19.1%) 미달 — 복귀 초기 진입 패키지·프로모션 최적화로 구매 전환율 집중 제고.`;
+  } else {
+    opMsg = `PUR ${lPUR}% 달성 / ARPPU $${lARPPU}(목표 $28.5) 미달 — 2차 구매 유도 시나리오 강화 및 프리미엄 패키지 노출 개선 필요.`;
+  }
+
+  // ④ 특이사항 감지
+  let alertMsg = null;
+  const uAbs2  = userChgPct != null ? Math.abs(Number(userChgPct)) : 0;
+  const rAbs2  = revChgPct  != null ? Math.abs(Number(revChgPct))  : 0;
+  if(userChgPct !== null && uAbs2 >= 25) {
+    const dir = Number(userChgPct) > 0 ? '▲' : '▼';
+    alertMsg = `복귀 유입이 전주 대비 ${dir}${uAbs2}% 급변 — 광고 집행량·채널 변화 여부 즉시 확인 필요.`;
+  } else if(revChgPct !== null && rAbs2 >= 25) {
+    const dir = Number(revChgPct) > 0 ? '▲' : '▼';
+    alertMsg = `복귀 매출이 전주 대비 ${dir}${rAbs2}% 급등락 — 고ARPPU 유저 이탈 또는 대형 결제 이벤트 여부 확인.`;
+  } else if(lPUR < 10) {
+    alertMsg = `복귀 PUR ${lPUR}%로 이례적 저조 — 구매 유도 시나리오 전면 재점검 필요.`;
+  } else if(lPUR >= PUR_TARGET * 1.2 && lARPPU >= ARPPU_TARGET * 1.2) {
+    alertMsg = `PUR ${lPUR}% · ARPPU $${lARPPU} 모두 목표 20% 이상 초과 달성 — 이번 주 전략·채널 조합 유지·확대 검토.`;
+  }
+  const alertHtml = alertMsg
+    ? `<div class="ts-line"><span class="ts-num">④</span><span class="ts-label">특이사항</span><span class="ts-text"><span class="alert-line">${alertMsg}</span></span></div>`
+    : '';
+
+  el.innerHTML = `
+    <div class="top-summary-box">
+      <div class="ts-title">주간 운영 요약
+        <span class="ts-week">${latest.week_label.replace(' (미완)','')} 기준 (vs ${prev.week_label.replace(' (미완)','')})</span>
+      </div>
+      <div class="ts-line">
+        <span class="ts-num">①</span>
+        <span class="ts-label">유입자 추이</span>
+        <span class="ts-text">${userMsg}</span>
+      </div>
+      <div class="ts-line">
+        <span class="ts-num">②</span>
+        <span class="ts-label">매출 추이</span>
+        <span class="ts-text">${revMsg}</span>
+      </div>
+      <div class="ts-line">
+        <span class="ts-num">③</span>
+        <span class="ts-label">운영 방향</span>
+        <span class="ts-text">${opMsg}</span>
+      </div>
+      ${alertHtml}
+    </div>`;
+}
+
+// ── KPI (기간 집계 기준)
+function updateKPI() {
+  const pkey = curMonth || 'all';
+  const pdata = PERIODS[pkey];
+  if(!pdata) {
+    ['k-users','k-buyers','k-rate','k-rev','k-arpu','k-arppu'].forEach(id=>document.getElementById(id).textContent='-');
+    document.getElementById('periodStr').textContent = '기간 집계 없음 (--periods 실행 필요)';
+    return;
+  }
+  const d = getPeriodSeg(pdata, null);
+  const pur  = d.users  ? (d.purchasers/d.users*100).toFixed(1)  : 0;
+  const arpu = d.users  ? (d.rev/d.users).toFixed(2)             : 0;
+  const arppu= d.purchasers ? (d.rev/d.purchasers).toFixed(2)    : 0;
+
+  document.getElementById('k-users').textContent   = fmtN(d.users);
+  document.getElementById('k-buyers').textContent  = fmtN(d.purchasers);
+  document.getElementById('k-rate').textContent    = pur+'%';
+  document.getElementById('k-rev').textContent     = '$'+fmtN(d.rev,0);
+  document.getElementById('k-arpu').textContent    = '$'+fmtN(Number(arpu),2);
+  document.getElementById('k-arppu').textContent   = '$'+fmtN(Number(arppu),2);
+  document.getElementById('periodStr').textContent =
+    `${pdata.start} ~ ${pdata.end} 기간 집계`;
+
+  const purOk   = Number(pur)   >= PUR_TARGET;
+  const arppuOk = Number(arppu) >= ARPPU_TARGET;
+  document.getElementById('k-rate-tgt').innerHTML  =
+    badge(purOk,   purOk   ? '목표 달성' : `목표 ${PUR_TARGET}% 대비 ${(pur-PUR_TARGET).toFixed(1)}%`);
+  document.getElementById('k-arpu-tgt').innerHTML  =
+    badge(arppuOk, arppuOk ? '목표 달성' : `목표 $${ARPPU_TARGET} 대비 $${(arppu-ARPPU_TARGET).toFixed(2)}`);
+}
+
+// ── 차트 1: 유입자 (장기+단기+신규) + PUR 라인, 최신→과거
+function updateUsersChart(weeks) {
+  const dw = [...weeks];
+  const labels  = dw.map(w => w.week_label);
+  const longU   = dw.map(w => (getSeg(w,"복귀 (장기 ≥28일)")||{}).users||0);
+  const shortU  = dw.map(w => (getSeg(w,"복귀 (단기 <28일)")||{}).users||0);
+  const newU    = dw.map(w => (getSeg(w,"신규")||{}).users||0);
+  const purLine = dw.map(w => {
+    const re=w.segments.filter(s=>s.label!=="신규");
+    const u=re.reduce((s,x)=>s+x.users,0),p=re.reduce((s,x)=>s+x.purchasers,0);
+    return u?parseFloat((p/u*100).toFixed(2)):0;
+  });
+  const datasets=[
+    {label:"복귀(장기)",data:longU, backgroundColor:"#e17055",stack:"u",yAxisID:"y",borderRadius:3,order:2},
+    {label:"복귀(단기)",data:shortU,backgroundColor:"#00b894",stack:"u",yAxisID:"y",borderRadius:3,order:2},
+    {label:"신규",      data:newU,  backgroundColor:"#a29bfe",stack:"u",yAxisID:"y",borderRadius:3,order:2},
+    {label:"PUR(%)",   data:purLine,type:"line",borderColor:"#6c5ce7",backgroundColor:"rgba(108,92,231,.08)",
+      tension:.3,yAxisID:"y1",pointRadius:4,borderWidth:2,fill:false,order:1},
+  ];
+  const opts={
+    responsive:true,interaction:{mode:"index",intersect:false},
+    plugins:{
+      legend:{position:"bottom",labels:{font:{size:11},padding:10}},
+      annotation:{annotations:{purTarget:{type:"line",yScaleID:"y1",yMin:PUR_TARGET,yMax:PUR_TARGET,
+        borderColor:"rgba(108,92,231,.5)",borderWidth:1.5,borderDash:[4,3],
+        label:{display:true,content:`목표 ${PUR_TARGET}%`,position:"end",font:{size:10}}}}}
+    },
+    scales:{
+      x:{stacked:true,ticks:{font:{size:10},maxRotation:35}},
+      y:{stacked:true,grid:{color:"#f0f0f0"},title:{display:true,text:"유입자수",font:{size:10}}},
+      y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"PUR(%)",font:{size:10}},
+           ticks:{callback:v=>v+"%"}},
+    }
+  };
+  if(usersChart){usersChart.data={labels,datasets};usersChart.update();}
+  else{usersChart=new Chart(document.getElementById("usersChart"),{type:"bar",data:{labels,datasets},options:opts});}
+}
+
+// ── 차트 2: 매출 (장기+단기+신규) + 전주대비 라인, 최신→과거
+function updateRevChart(weeks) {
+  const wowPct=weeks.map((w,i)=>{
+    if(i===0) return null;
+    const reRev=w=>w.segments.filter(s=>s.label!=="신규").reduce((s,x)=>s+x.rev,0);
+    const cur=reRev(w),prev=reRev(weeks[i-1]);
+    return prev?parseFloat(((cur-prev)/Math.abs(prev)*100).toFixed(1)):null;
+  });
+  const dw=[...weeks],dwWow=[...wowPct];
+  const labels=dw.map(w=>w.week_label);
+  const longR =dw.map(w=>Math.round((getSeg(w,"복귀 (장기 ≥28일)")||{}).rev||0));
+  const shortR=dw.map(w=>Math.round((getSeg(w,"복귀 (단기 <28일)")||{}).rev||0));
+  const newR  =dw.map(w=>Math.round((getSeg(w,"신규")||{}).rev||0));
+  const datasets=[
+    {label:"복귀(장기) 매출",data:longR, backgroundColor:"#e17055",stack:"r",yAxisID:"y",borderRadius:3,order:2},
+    {label:"복귀(단기) 매출",data:shortR,backgroundColor:"#00b894",stack:"r",yAxisID:"y",borderRadius:3,order:2},
+    {label:"신규 매출",      data:newR,  backgroundColor:"#a29bfe",stack:"r",yAxisID:"y",borderRadius:3,order:2},
+    {label:"전주대비(%)",   data:dwWow,type:"line",borderColor:"#fdcb6e",backgroundColor:"rgba(253,203,110,.08)",
+      tension:.3,yAxisID:"y1",pointRadius:4,borderWidth:2,fill:false,spanGaps:false,order:1},
+  ];
+  const opts={
+    responsive:true,interaction:{mode:"index",intersect:false},
+    plugins:{
+      legend:{position:"bottom",labels:{font:{size:11},padding:10}},
+      tooltip:{callbacks:{label:ctx=>{
+        if(ctx.dataset.label==="전주대비(%)") {
+          const v=ctx.raw; return v!=null?`전주대비: ${v>0?"+":""}${v}%`:"전주대비: -";
+        }
+        return `${ctx.dataset.label}: $${Number(ctx.raw).toLocaleString("ko-KR",{maximumFractionDigits:0})}`;
+      }}}
+    },
+    scales:{
+      x:{stacked:true,ticks:{font:{size:10},maxRotation:35}},
+      y:{stacked:true,grid:{color:"#f0f0f0"},title:{display:true,text:"매출($)",font:{size:10}}},
+      y1:{position:"right",grid:{drawOnChartArea:false},title:{display:true,text:"전주대비(%)",font:{size:10}},
+           ticks:{callback:v=>(v>0?"+":"")+v+"%"}},
+    }
+  };
+  if(revChart){revChart.data={labels,datasets};revChart.update();}
+  else{revChart=new Chart(document.getElementById("revChart"),{type:"bar",data:{labels,datasets},options:opts});}
+}
+
+// ── 성과 요약
+function updateSummary(weeks) {
+  const complete = weeks.filter(w=>!w.is_partial);
+  if(complete.length===0) {
+    document.getElementById('sumWow').innerHTML    = '<span style="color:#aaa;font-size:12px">완성 주차 없음</span>';
+    document.getElementById('sumTarget').innerHTML = '';
+    return;
+  }
+  const latest = complete[complete.length-1];
+  const prev   = complete.length>1 ? complete[complete.length-2] : null;
+  const lRe    = getSeg(latest,null);
+  const lPUR   = lRe.users ? parseFloat((lRe.purchasers/lRe.users*100).toFixed(1)) : 0;
+  const lARPU  = lRe.users ? parseFloat((lRe.rev/lRe.users).toFixed(2)) : 0;
+  const lARPPU = lRe.purchasers ? parseFloat((lRe.rev/lRe.purchasers).toFixed(2)) : 0;
+
+  // 전주 대비
+  let wowHtml = '';
+  if(prev) {
+    const pRe=getSeg(prev,null);
+    const wowU   = pRe.users  ? ((lRe.users-pRe.users)/Math.abs(pRe.users)*100).toFixed(1) : null;
+    const wowP   = pRe.purchasers ? ((lRe.purchasers-pRe.purchasers)/Math.abs(pRe.purchasers)*100).toFixed(1) : null;
+    const wowR   = pRe.rev    ? ((lRe.rev-pRe.rev)/Math.abs(pRe.rev)*100).toFixed(1) : null;
+    const wowPUR = prev ? (lPUR - parseFloat((pRe.purchasers/pRe.users*100).toFixed(1))).toFixed(1) : null;
+    wowHtml += `<div class="sum-row"><span class="sum-label">기준 주차</span>
+      <span class="sum-val" style="color:#6c5ce7">${latest.week_label.replace(" (미완)","").replace("~"," ~ ")}</span></div>`;
+    wowHtml += `<div class="sum-row"><span class="sum-label">유입자 증감</span>
+      <span class="sum-val">${chgHtml(lRe.users,pRe.users)} (${fmtN(lRe.users)}명)</span></div>`;
+    wowHtml += `<div class="sum-row"><span class="sum-label">복귀 매출 증감</span>
+      <span class="sum-val">${chgHtml(lRe.rev,pRe.rev)} ($${fmtN(lRe.rev,0)})</span></div>`;
+    wowHtml += `<div class="sum-row"><span class="sum-label">구매자 증감</span>
+      <span class="sum-val">${chgHtml(lRe.purchasers,pRe.purchasers)} (${fmtN(lRe.purchasers)}명)</span></div>`;
+    wowHtml += `<div class="sum-row"><span class="sum-label">PUR 변화</span>
+      <span class="sum-val">${wowPUR>0?"+":""}${wowPUR}%p → <b>${lPUR}%</b></span></div>`;
+    wowHtml += `<div class="sum-row"><span class="sum-label">ARPU 변화</span>
+      <span class="sum-val">${chgHtml(lARPU,parseFloat((pRe.rev/pRe.users).toFixed(2)))} → <b>$${lARPU}</b></span></div>`;
+  } else {
+    wowHtml = '<span style="color:#aaa;font-size:12px">이전 주차 없음</span>';
+  }
+  document.getElementById('sumWow').innerHTML = wowHtml;
+
+  // 목표 달성 & 운영방향
+  const purOk   = lPUR   >= PUR_TARGET;
+  const arppuOk = lARPPU >= ARPPU_TARGET;
+  let tgtHtml  = '';
+  tgtHtml += `<div class="sum-row"><span class="sum-label">PUR</span>
+    <span class="sum-val"><b>${lPUR}%</b> / 목표 ${PUR_TARGET}%
+      ${badge(purOk, purOk?'달성':'미달 '+(lPUR-PUR_TARGET).toFixed(1)+'%p')}</span></div>`;
+  tgtHtml += `<div class="sum-row"><span class="sum-label">ARPU</span>
+    <span class="sum-val"><b>$${lARPU}</b></span></div>`;
+  tgtHtml += `<div class="sum-row"><span class="sum-label">ARPPU</span>
+    <span class="sum-val"><b>$${lARPPU}</b> / 목표 $${ARPPU_TARGET}
+      ${badge(arppuOk, arppuOk?'달성':'미달 $'+(lARPPU-ARPPU_TARGET).toFixed(2))}</span></div>`;
+
+  let direction = '';
+  if(!purOk && !arppuOk) {
+    direction = `PUR(${lPUR}%) · ARPPU($${lARPPU}) 모두 목표 미달 — 복귀 유저 구매 전환율 및 결제 단가 동시 개선 필요. 고가 패키지 노출·첫 결제 허들 점검 우선 권장.`;
+  } else if(purOk && arppuOk) {
+    direction = `PUR · ARPPU 모두 목표 달성 — 현재 운영 전략 유지. 유입 볼륨 추가 확대 및 상위 세그먼트(장기복귀) 비중 강화 고려.`;
+  } else if(!purOk) {
+    direction = `ARPPU 목표 달성($${lARPPU}), PUR 미달(${lPUR}%) — 구매 전환율 개선 집중. 복귀 직후 구매 프로모션 강화 및 진입 패키지 노출 최적화 필요.`;
+  } else {
+    direction = `PUR 목표 달성(${lPUR}%), ARPPU 미달($${lARPPU}) — 결제 단가 향상 필요. 프리미엄 패키지 노출 강화 및 2차 구매 유도 시나리오 점검 권장.`;
+  }
+  tgtHtml += `<div class="direction-box">${direction}</div>`;
+  document.getElementById('sumTarget').innerHTML = tgtHtml;
+}
+
+// ── 섹션별 테이블 (Excel 스타일)
+function updateTables(weeks) {
+  const container=document.getElementById('tables');
+  if(weeks.length===0){container.innerHTML='<div class="no-data">데이터가 없습니다.</div>';return;}
+  const reversed=[...weeks].reverse();
+  let html='';
+  SEGS.forEach(seg=>{
+    html+=`<div class="seg-section ${seg.cls}">
+      <div class="seg-section-head">
+        <span class="dot" style="background:${seg.dot}"></span>${seg.label}
+      </div>
+      <table>
+        <thead><tr>
+          <th>기간</th><th>유입자수</th><th>구매자수</th><th>매출($)</th>
+          <th>전주대비</th><th>PUR</th><th>ARPU($)</th><th>ARPPU($)</th>
+        </tr></thead><tbody>`;
+    let prevRev=null;
+    const withChg=weeks.map((w,i)=>{
+      const d=getSeg(w,seg.segLabel);
+      const chg=i===0?null:(prevRev!=null?chgHtml(d?d.rev:0,prevRev):null);
+      prevRev=d?d.rev:0;
+      return {w,d,chg};
+    });
+    [...withChg].reverse().forEach(({w,d,chg})=>{
+      if(!d) return;
+      const cls=w.is_partial?'tr-partial':'';
+      const partialBadge=w.is_partial?'<span class="partial-badge">미완</span>':'';
+      html+=`<tr class="${cls}">
+        <td>${w.week_label.replace(" (미완)","")}${partialBadge}</td>
+        <td>${fmtN(d.users)}</td><td>${fmtN(d.purchasers)}</td>
+        <td>${fmtN(d.rev,0)}</td>
+        <td>${chg||'<span class="chg-neu">-</span>'}</td>
+        <td>${d.purchase_rate}%</td>
+        <td>${fmtN(Number(d.arpu),2)}</td><td>${fmtN(Number(d.arppu),2)}</td>
+      </tr>`;
+    });
+    html+='</tbody></table></div>';
+  });
+  container.innerHTML=html;
+}
+
+function refresh() {
+  const weeks=getWeeks();
+  updateTopSummary(weeks);
+  updateKPI();
+  updateUsersChart(weeks);
+  updateRevChart(weeks);
+  updateSummary(weeks);
+  updateTables(weeks);
+}
+
+// ── 뷰 탭 전환
+function switchView(name, el) {
+  document.querySelectorAll('.view-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.view-tab').forEach(t=>t.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  el.classList.add('active');
+  if(name==='forecast') updateForecast();
+  if(name==='check')    updateCheck();
+  if(name==='analysis') updateAnalysis();
+}
+
+// ── 이상 데이터 체크 탭
+function updateCheck() {
+  const el = document.getElementById('checkContent');
+  const sorted = ALL_WEEKS.slice().sort((a,b)=>a.week_end<b.week_end?-1:1);
+  const complete = sorted.filter(w=>!w.is_partial);
+  const latest = complete.length ? complete[complete.length-1] : null;
+  const prev   = complete.length > 1 ? complete[complete.length-2] : null;
+
+  function pct(a,b){ return b&&b!==0 ? ((a-b)/Math.abs(b)*100) : null; }
+
+  let checks = [];
+
+  if(!latest) {
+    el.innerHTML = '<div class="fc-no-partial">완성된 주차 데이터가 없어 이상 체크를 수행할 수 없습니다.</div>';
+    return;
+  }
+
+  const lRe = getSeg(latest, null);
+  const pRe = prev ? getSeg(prev, null) : null;
+  const lPUR   = lRe.users      ? parseFloat((lRe.purchasers/lRe.users*100).toFixed(1)) : 0;
+  const lARPPU = lRe.purchasers ? parseFloat((lRe.rev/lRe.purchasers).toFixed(2))        : 0;
+
+  // 세그먼트 정의
+  const segDefs = [
+    { name:'복귀 (단기 <28일)',  short:'단기' },
+    { name:'복귀 (장기 ≥28일)',  short:'장기' },
+    { name:'신규',               short:'신규' },
+  ];
+
+  // 세그먼트별 수치 계산 헬퍼
+  function segMetrics(segName) {
+    const lS = getSeg(latest, segName);
+    const pS = prev ? getSeg(prev, segName) : null;
+    if(!lS) return null;
+    const lU=lS.users||0, pU=pS?(pS.users||0):0;
+    const lR=lS.rev||0,   pR=pS?(pS.rev||0):0;
+    const lP=lU>0?lS.purchasers/lU*100:0, pP=pS&&pU>0?pS.purchasers/pU*100:null;
+    const uChg=pU>0?pct(lU,pU):null, rChg=pR>0?pct(lR,pR):null, purDiff=pP!==null?lP-pP:null;
+    return {lU,pU,lR,pR,lP,pP,uChg,rChg,purDiff};
+  }
+  function fmtChg(v,unit) {
+    if(v===null) return '—';
+    const arrow=v>=0?'▲':'▼';
+    const suffix=unit==='%p'?'%p':'%';
+    return arrow+Math.abs(v).toFixed(1)+suffix;
+  }
+  function chgClass(v) { return v===null?'chg-neu':v>=0?'chg-pos':'chg-neg'; }
+
+  // 변화 설명 헬퍼 (예: "48% 크게 증가")
+  function chgDesc(v, unit) {
+    if(v===null) return '비교 불가';
+    const abs = Math.abs(v).toFixed(1);
+    const suffix = unit==='%p' ? '%p' : '%';
+    let size = '';
+    if(Math.abs(v) >= 50) size = '크게 ';
+    else if(Math.abs(v) >= 25) size = '';
+    else if(Math.abs(v) >= 10) size = '소폭 ';
+    else size = '소폭 ';
+    const dir = v > 0 ? '증가' : v < 0 ? '감소' : '변동 없음';
+    return abs + suffix + ' ' + size + dir;
+  }
+
+  // 세그먼트별 변화 주도 분석 헬퍼
+  function findDriver(metric) {
+    // metric: 'u'(유입), 'r'(매출), 'p'(PUR) — 가장 큰 변화 세그먼트를 찾아 해석 문구 반환
+    let maxAbs = 0, driverSeg = '', driverChg = 0;
+    segDefs.forEach(sd => {
+      const m = segMetrics(sd.name);
+      if(!m) return;
+      let chg = null;
+      if(metric==='u') chg = m.uChg;
+      else if(metric==='r') chg = m.rChg;
+      else if(metric==='p') chg = m.purDiff;
+      if(chg !== null && Math.abs(chg) > maxAbs) {
+        maxAbs = Math.abs(chg);
+        driverSeg = sd.short;
+        driverChg = chg;
+      }
+    });
+    return { seg: driverSeg, chg: driverChg, abs: maxAbs };
+  }
+
+  // ① 유입 변동성
+  const uChgTotal = pRe ? pct(lRe.users, pRe.users) : null;
+  const uAlert = uChgTotal !== null && Math.abs(uChgTotal) >= 25;
+  const uDriver = findDriver('u');
+  let uInterpret = '';
+  if(prev && uDriver.seg) {
+    const dir = uDriver.chg >= 0 ? '증가' : '감소';
+    uInterpret = `<b>${uDriver.seg}</b> ${Math.abs(uDriver.chg).toFixed(1)}% ${dir}가 전체 변동의 주 원인`;
+    // 세그먼트별 방향이 다를 때 추가 안내
+    const mShort = segMetrics(segDefs[0].name);
+    const mLong  = segMetrics(segDefs[1].name);
+    if(mShort && mLong && mShort.uChg!==null && mLong.uChg!==null) {
+      if((mShort.uChg > 0) !== (mLong.uChg > 0))
+        uInterpret += ` — 단기·장기 방향이 반대이므로 각각 별도 점검 필요`;
+    }
+  }
+  let uDetail = `전체 유입 ${fmtN(lRe.users)}명 (전주 ${pRe?fmtN(pRe.users):'-'}명)`;
+  if(uAlert) uDetail += ` — 광고 집행량·채널 변화 여부 확인 필요.`;
+  else uDetail += ` — 정상 범위 내 변동.`;
+  if(uInterpret) uDetail += `<br><span style="color:#6c5ce7">${uInterpret}</span>`;
+  let uRows = '';
+  segDefs.forEach(sd => {
+    const m = segMetrics(sd.name);
+    if(!m) return;
+    uRows += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #f2f2f2;font-size:12px;">
+      <span style="color:#555;font-weight:600;min-width:36px;">${sd.short}</span>
+      <span style="font-weight:700;">${fmtN(m.lU)}명</span>
+      <span style="color:#888;">${prev?fmtN(m.pU)+'명':'—'}</span>
+      <span class="${chgClass(m.uChg)}">${fmtChg(m.uChg,'%')}</span>
+    </div>`;
+  });
+  checks.push({
+    title: '유입 변동성',
+    status: uAlert ? 'warn' : 'ok',
+    label: chgDesc(uChgTotal, '%'),
+    detail: uDetail,
+    breakdown: uRows,
+  });
+
+  // ② 매출 변화 (30% 이상 감소 시 주의)
+  const rChgTotal = pRe ? pct(lRe.rev, pRe.rev) : null;
+  const rAlert = rChgTotal !== null && rChgTotal <= -30;
+  const rDriver = findDriver('r');
+  // 매출 변동 원인: 유입 vs ARPPU 분해
+  let rInterpret = '';
+  if(prev && rDriver.seg) {
+    const dir = rDriver.chg >= 0 ? '증가' : '감소';
+    rInterpret = `<b>${rDriver.seg}</b> 매출 ${Math.abs(rDriver.chg).toFixed(1)}% ${dir}가 주 원인`;
+    // 해당 세그먼트의 유입 vs ARPPU 중 어떤 쪽이 매출 변화를 주도했는지
+    const dm = segMetrics(segDefs.find(s=>s.short===rDriver.seg)?.name || '');
+    if(dm) {
+      const uAbs = dm.uChg !== null ? Math.abs(dm.uChg) : 0;
+      const arppuL = dm.lU>0 && (getSeg(latest, segDefs.find(s=>s.short===rDriver.seg).name)||{}).purchasers>0
+        ? dm.lR / (getSeg(latest, segDefs.find(s=>s.short===rDriver.seg).name)||{}).purchasers : 0;
+      const arppuP = dm.pU>0 && prev && (getSeg(prev, segDefs.find(s=>s.short===rDriver.seg).name)||{}).purchasers>0
+        ? dm.pR / (getSeg(prev, segDefs.find(s=>s.short===rDriver.seg).name)||{}).purchasers : 0;
+      const arppuChgAbs = arppuP > 0 ? Math.abs((arppuL-arppuP)/arppuP*100) : 0;
+      if(uAbs > arppuChgAbs) rInterpret += ` (유입 변동 주도 — ${rDriver.seg} 유입 점검)`;
+      else rInterpret += ` (ARPPU 변동 주도 — ${rDriver.seg} 구매 단가 점검)`;
+    }
+  }
+  let rDetail = `전체 매출 $${fmtN(lRe.rev,0)} (전주 $${pRe?fmtN(pRe.rev,0):'-'})`;
+  if(rAlert) rDetail += ` — 30% 이상 감소, 원인 확인 필요.`;
+  else rDetail += ` — 정상 범위 내 변동.`;
+  if(rInterpret) rDetail += `<br><span style="color:#6c5ce7">${rInterpret}</span>`;
+  let rRows = '';
+  segDefs.forEach(sd => {
+    const m = segMetrics(sd.name);
+    if(!m) return;
+    rRows += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #f2f2f2;font-size:12px;">
+      <span style="color:#555;font-weight:600;min-width:36px;">${sd.short}</span>
+      <span style="font-weight:700;">$${fmtN(m.lR,0)}</span>
+      <span style="color:#888;">${prev?'$'+fmtN(m.pR,0):'—'}</span>
+      <span class="${chgClass(m.rChg)}">${fmtChg(m.rChg,'%')}</span>
+    </div>`;
+  });
+  checks.push({
+    title: '매출 변화',
+    status: rAlert ? 'warn' : 'ok',
+    label: chgDesc(rChgTotal, '%'),
+    detail: rDetail,
+    breakdown: rRows,
+  });
+
+  // ③ PUR 변화 (10%p 이상 증가 시 주의)
+  const pPUR = pRe && pRe.users>0 ? pRe.purchasers/pRe.users*100 : null;
+  const purDiffTotal = pPUR!==null ? lPUR - pPUR : null;
+  const purWarn = purDiffTotal !== null && purDiffTotal >= 10;
+  const pDriver = findDriver('p');
+  let purInterpret = '';
+  if(prev && pDriver.seg) {
+    const dir = pDriver.chg >= 0 ? '상승' : '하락';
+    purInterpret = `<b>${pDriver.seg}</b> PUR ${Math.abs(pDriver.chg).toFixed(1)}%p ${dir}이 주 원인`;
+    // 유입 증가로 PUR 희석된 경우 안내
+    const dm = segMetrics(segDefs.find(s=>s.short===pDriver.seg)?.name || '');
+    if(dm && pDriver.chg < 0 && dm.uChg !== null && dm.uChg > 20) {
+      purInterpret += ` (유입 급증으로 구매 전환율 희석 가능성)`;
+    } else if(dm && pDriver.chg < 0) {
+      purInterpret += ` (구매자 수 감소 또는 유입 품질 점검 필요)`;
+    } else if(dm && pDriver.chg > 0 && dm.uChg !== null && dm.uChg < -15) {
+      purInterpret += ` (유입 감소로 PUR 수치 상승 — 실질 구매자 수 함께 확인)`;
+    }
+  }
+  let purDetail = '';
+  if(purWarn) purDetail = `전체 PUR ${lPUR}% (전주 ${pPUR.toFixed(1)}%) — PUR 10%p 이상 급등, 데이터 이상 여부 확인 필요.`;
+  else purDetail = `전체 PUR ${lPUR}% — 목표(19.1%) 대비 ${lPUR>=19.1?'정상':'미달'}.`;
+  if(purInterpret) purDetail += `<br><span style="color:#6c5ce7">${purInterpret}</span>`;
+  let purRows = '';
+  segDefs.forEach(sd => {
+    const m = segMetrics(sd.name);
+    if(!m) return;
+    purRows += `<div style="display:flex;justify-content:space-between;align-items:center;padding:4px 0;border-bottom:1px solid #f2f2f2;font-size:12px;">
+      <span style="color:#555;font-weight:600;min-width:36px;">${sd.short}</span>
+      <span style="font-weight:700;">${m.lP.toFixed(1)}%</span>
+      <span style="color:#888;">${m.pP!==null?m.pP.toFixed(1)+'%':'—'}</span>
+      <span class="${chgClass(m.purDiff)}">${fmtChg(m.purDiff,'%p')}</span>
+    </div>`;
+  });
+  checks.push({
+    title: 'PUR 변화',
+    status: purWarn ? 'warn' : 'ok',
+    label: chgDesc(purDiffTotal, '%p'),
+    detail: purDetail,
+    breakdown: purRows,
+  });
+
+  // ④ PUR ARPPU 목표 달성 여부
+  const purOk   = lPUR   >= 19.1;
+  const arppuOk = lARPPU >= 28.5;
+  const bothOk  = purOk && arppuOk;
+  checks.push({
+    title: 'PUR ARPPU 목표 달성 여부',
+    status: bothOk ? 'good' : (!purOk&&!arppuOk) ? 'warn' : 'info',
+    label: bothOk ? '목표 달성' : (!purOk&&!arppuOk) ? '미달' : '부분 달성',
+    detail: `PUR <b>${lPUR}%</b> (목표 19.1%) ${purOk?'<span style="color:#00b894;font-weight:600;">달성</span>':'<span style="color:#e17055;font-weight:600;">미달</span>'}` +
+            ` · ARPPU <b>$${lARPPU}</b> (목표 $28.5) ${arppuOk?'<span style="color:#00b894;font-weight:600;">달성</span>':'<span style="color:#e17055;font-weight:600;">미달</span>'}`,
+    breakdown: '',
+  });
+
+  const weekLbl = latest.week_label.replace(' (미완)','');
+  const prevLbl = prev ? prev.week_label.replace(' (미완)','') : '-';
+
+  const statusMap = {
+    warn: {bg:'#fff3cd', border:'#f0ad4e', color:'#7d4e00', dot:'#f0ad4e', icon:'⚠'},
+    ok:   {bg:'#e8faf2', border:'#00b894', color:'#00522f', dot:'#00b894', icon:'✓'},
+    good: {bg:'#e8f4ff', border:'#0984e3', color:'#004080', dot:'#0984e3', icon:'★'},
+    info: {bg:'#f8f9fb', border:'#ddd',    color:'#555',    dot:'#aaa',    icon:'–'},
+  };
+
+  let html = `<div style="margin-bottom:14px;font-size:13px;color:#555;">
+    기준 주차: <b>${weekLbl}</b> vs 전주 <b>${prevLbl}</b></div>
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">`;
+
+  checks.forEach(c => {
+    const s = statusMap[c.status];
+    html += `
+    <div style="background:${s.bg};border:1px solid ${s.border};border-radius:10px;padding:16px 18px;">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px;">
+        <span style="font-size:16px;color:${s.dot}">${s.icon}</span>
+        <span style="font-weight:700;font-size:13px;color:${s.color}">${c.title}</span>
+        <span style="margin-left:auto;font-size:11px;font-weight:700;
+          background:${s.dot};color:#fff;padding:2px 9px;border-radius:20px;">${c.label}</span>
+      </div>
+      <div style="font-size:12px;color:#555;line-height:1.6;margin-bottom:${c.breakdown?'8px':'0'};">${c.detail}</div>
+      ${c.breakdown ? '<div style="background:rgba(255,255,255,0.6);border-radius:6px;padding:6px 10px;margin-top:4px;"><div style="display:flex;justify-content:space-between;padding:2px 0;font-size:10px;color:#999;border-bottom:1px solid #eee;margin-bottom:2px;"><span>세그</span><span>이번주</span><span>전주</span><span>변화</span></div>'+c.breakdown+'</div>' : ''}
+    </div>`;
+  });
+
+  html += '</div>';
+  el.innerHTML = html;
+}
+
+// ── 주간 운영 예상 탭
+function updateForecast() {
+  const el = document.getElementById('forecastContent');
+  const partial = ALL_WEEKS.find(w => w.is_partial);
+
+  if(!partial) {
+    el.innerHTML = '<div class="fc-no-partial">현재 진행 중인 미완 주차 데이터가 없습니다.</div>';
+    return;
+  }
+
+  const cmp     = partial.comparable || null;
+  const cmpWeek = cmp ? {segments: cmp.segments} : null;
+  const elapsed = cmp ? cmp.elapsed_days : null;
+
+  const pLbl = partial.week_label;   // 이미 "(미완)" 포함
+
+  // 세그먼트별 비교 데이터
+  const segs = ["복귀 (단기 <28일)", "복귀 (장기 ≥28일)", "신규"];
+  const segNames = {"복귀 (단기 <28일)":"단기복귀","복귀 (장기 ≥28일)":"장기복귀","신규":"신규"};
+
+  const fmtN2=(n,d=0)=>Number(n).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d});
+
+  // 3열 행: 구분 | 금주 | 직전2주 평균 | 증감
+  function cmpRow(label, cur, prv, fmt) {
+    if(!cur && !prv) return '';
+    const cv = cur||0, pv = prv||0;
+    let chgHtml = '<span class="fc-chg-neu">-</span>';
+    if(pv !== 0) {
+      const pct = ((cv-pv)/Math.abs(pv)*100).toFixed(1);
+      chgHtml = pct>0?`<span class="fc-chg-pos">▲${Math.abs(pct)}%</span>`
+               :pct<0?`<span class="fc-chg-neg">▼${Math.abs(pct)}%</span>`
+               :`<span class="fc-chg-neu">→0%</span>`;
+    }
+    return `<div class="fc-row-3col">
+      <span class="fc-lbl">${label}</span>
+      <span class="fc-val">${fmt(cv)}</span>
+      <span class="fc-val fc-val-cmp">${pv ? fmt(pv) : '-'}</span>
+      <span>${chgHtml}</span>
+    </div>`;
+  }
+
+  const colHeader = `<div class="fc-col-header">
+    <span></span><span>금주</span><span>직전2주 평균</span><span>증감</span>
+  </div>`;
+
+  const segColors = {"복귀 (단기 <28일)":"#00b894","복귀 (장기 ≥28일)":"#e17055","신규":"#a29bfe"};
+  const dot = c => `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:6px;vertical-align:middle"></span>`;
+
+  let cardsHtml = '';
+  segs.forEach(seg => {
+    const cur = getSeg(partial, seg);
+    const prv = cmpWeek ? getSeg(cmpWeek, seg) : null;
+    if(!cur) return;
+    const c = segColors[seg];
+    cardsHtml += `
+    <div class="fc-card" style="border-top:2px solid #f0f0f0">
+      <div class="fc-card-title">${dot(c)}${segNames[seg]}</div>
+      ${colHeader}
+      ${cmpRow('유입자', cur.users,        prv?.users,        v=>fmtN2(v)+'명')}
+      ${cmpRow('구매자', cur.purchasers,   prv?.purchasers,   v=>fmtN2(v)+'명')}
+      ${cmpRow('매출',   cur.rev,          prv?.rev,          v=>'$'+fmtN2(v,0))}
+      ${cmpRow('PUR',    cur.purchase_rate,prv?.purchase_rate,v=>v+'%')}
+      ${cmpRow('ARPPU',  cur.arppu,        prv?.arppu,        v=>'$'+fmtN2(Number(v),2))}
+    </div>`;
+  });
+
+  // 복귀 전체 합산
+  const curRe = getSeg(partial, null);
+  const prvRe = cmpWeek ? getSeg(cmpWeek, null) : null;
+  const curPUR   = curRe.users      ? parseFloat((curRe.purchasers/curRe.users*100).toFixed(1)) : 0;
+  const prvPUR   = prvRe?.users     ? parseFloat((prvRe.purchasers/prvRe.users*100).toFixed(1)) : 0;
+  const curARPPU = curRe.purchasers ? parseFloat((curRe.rev/curRe.purchasers).toFixed(2)) : 0;
+  const prvARPPU = prvRe?.purchasers? parseFloat((prvRe.rev/prvRe.purchasers).toFixed(2)) : 0;
+
+  cardsHtml += `
+    <div class="fc-card" style="border-top:2px solid #f0f0f0">
+      <div class="fc-card-title">${dot('#6c5ce7')}<span style="color:#6c5ce7">복귀 전체 합산</span></div>
+      ${colHeader}
+      ${cmpRow('유입자', curRe.users,  prvRe?.users,  v=>fmtN2(v)+'명')}
+      ${cmpRow('매출',   curRe.rev,    prvRe?.rev,    v=>'$'+fmtN2(v,0))}
+      ${cmpRow('PUR',    curPUR,       prvPUR,        v=>v+'%')}
+      ${cmpRow('ARPPU',  curARPPU,     prvARPPU,      v=>'$'+fmtN2(Number(v),2))}
+    </div>`;
+
+  // 분석 텍스트 생성
+  const purOk   = curPUR   >= 19.1;
+  const arppuOk = curARPPU >= 28.5;
+  const uChg = prvRe?.users ? ((curRe.users-prvRe.users)/Math.abs(prvRe.users)*100).toFixed(1) : null;
+  const rChg = prvRe?.rev   ? ((curRe.rev  -prvRe.rev  )/Math.abs(prvRe.rev  )*100).toFixed(1) : null;
+  const dayCtx = elapsed ? `(${elapsed}일 기준)` : '';
+
+  // ── 직전 2주 평균 대비 공통 계산
+  const uPct     = uChg !== null ? Number(uChg) : null;
+  const rPct     = rChg !== null ? Number(rChg) : null;
+  const purDiff  = prvPUR   ? parseFloat((curPUR   - prvPUR  ).toFixed(1)) : null;
+  const arppuChg = prvARPPU ? parseFloat(((curARPPU - prvARPPU) / Math.abs(prvARPPU) * 100).toFixed(1)) : null;
+
+  // ── 한 줄 요약 (현재 성과 평가 맨 앞)
+  let summaryLine = '';
+  if(prvRe && prvRe.users) {
+    let pos = 0, neg = 0, posTags = [], negTags = [];
+    if(uPct !== null)    { if(uPct >= 5)   {pos++; posTags.push('유입');}    else if(uPct <= -5)   {neg++; negTags.push('유입');}    }
+    if(purDiff !== null) { if(purDiff >= 1) {pos++; posTags.push('전환율');}  else if(purDiff <= -1) {neg++; negTags.push('전환율');}  }
+    if(arppuChg !== null){ if(arppuChg >= 5){pos++; posTags.push('ARPPU');} else if(arppuChg <= -5){neg++; negTags.push('ARPPU');} }
+    if(rPct !== null)    { if(rPct >= 5)   {pos++; posTags.push('매출');}    else if(rPct <= -5)   {neg++; negTags.push('매출');}    }
+
+    let trendDesc;
+    if(pos >= 3 && neg === 0)      trendDesc = '주요 지표 전반이 개선되는 긍정적인';
+    else if(pos >= 2 && neg === 0) trendDesc = `${posTags.join('·')} 중심으로 개선되는`;
+    else if(neg >= 3 && pos === 0) trendDesc = '주요 지표 전반이 부진한';
+    else if(neg >= 2 && pos === 0) trendDesc = `${negTags.join('·')} 중심으로 약화되는`;
+    else if(pos > neg)             trendDesc = `${negTags.length ? negTags.join('·')+' 부진하나 ' : ''}${posTags.join('·')} 개선된`;
+    else if(neg > pos)             trendDesc = `${negTags.join('·')} 약화되고 있으나 ${posTags.length ? posTags.join('·')+' 선방 중인' : '일부 지표 혼조의'}`;
+    else                           trendDesc = '직전 평균 대비 전반적으로 안정적인';
+
+    summaryLine = `<div class="fc-summary">금주의 흐름은 직전 2주 평균과 비교해 <strong>${trendDesc} 흐름</strong>을 보입니다. ${dayCtx}</div>`;
+  }
+
+  // ── 현재 성과 평가 (평균 대비 흐름 + 목표 보조)
+  let performHtml = summaryLine;
+
+  // 평균 대비 주요 지표 긍정 여부
+  const avgUPos = uPct !== null && uPct >= 5;
+  const avgRPos = rPct !== null && rPct >= 5;
+  const avgOverallPos = avgUPos || avgRPos;
+
+  let goodParts = [], weakNames = [];
+  if(avgUPos) goodParts.push(`유입 ▲${Math.abs(uPct)}%`);
+  if(avgRPos) goodParts.push(`매출 ▲${Math.abs(rPct)}%`);
+  if(!purOk)   weakNames.push('PUR');
+  if(!arppuOk) weakNames.push('ARPPU');
+
+  if(purOk && arppuOk) {
+    // 목표 모두 달성
+    const extra = avgOverallPos ? ` 직전 2주 평균 대비 ${goodParts.join('·')} 개선 흐름도 확인됩니다.` : '';
+    performHtml += `<div class="fc-good">✅ PUR ${curPUR}% · ARPPU $${curARPPU} 모두 목표 달성 중.${extra}</div>`;
+  } else if(avgOverallPos && weakNames.length) {
+    // 부진한 지표 먼저, 개선 지표로 마무리
+    performHtml += `<div class="fc-good">📈 ${weakNames.join('·')}는 목표 대비 부진한 것으로 보이나, 직전 2주 평균과 비교해 ${goodParts.join('·')}은 개선된 것으로 확인됩니다.</div>`;
+  } else if(!purOk && !arppuOk) {
+    performHtml += `<div class="fc-warn">⚠️ PUR ${curPUR}%(목표 19.1%) · ARPPU $${curARPPU}(목표 $28.5) 모두 미달 중.</div>`;
+  } else if(!purOk) {
+    performHtml += `<div class="fc-warn">⚠️ PUR ${curPUR}%(목표 19.1%) 미달 중 — ARPPU $${curARPPU}는 목표 달성 중.</div>`;
+  } else {
+    performHtml += `<div class="fc-warn">⚠️ ARPPU $${curARPPU}(목표 $28.5) 미달 중 — PUR ${curPUR}%는 목표 달성 중.</div>`;
+  }
+
+  // ── 보완 필요 사항 (직전 2주 평균 대비)
+  let improveItems = [];
+
+  if(prvRe && prvRe.users) {
+    // 복귀 유입
+    if(uPct !== null) {
+      if(uPct >= 15)
+        improveItems.push(`✅ 복귀 유입 ▲${Math.abs(uPct)}% — 평균 대비 유입 확대. 현 채널 운영 유지 권장.`);
+      else if(uPct <= -15)
+        improveItems.push(`⚠️ 복귀 유입 ▼${Math.abs(uPct)}% — 평균 대비 유입 감소. 복귀 촉진 채널·푸시 효율 재점검 필요.`);
+      else if(uPct <= -5)
+        improveItems.push(`💡 복귀 유입 ▼${Math.abs(uPct)}% — 평균 대비 소폭 감소, 추이 주시 권장.`);
+    }
+
+    // PUR
+    if(purDiff !== null) {
+      if(purDiff >= 2)
+        improveItems.push(`✅ PUR +${purDiff}%p — 평균 대비 전환율 개선. 현 유입 초기 전략 유지.`);
+      else if(purDiff <= -3)
+        improveItems.push(`⚠️ PUR ${purDiff}%p — 평균 대비 전환율 하락. 복귀 초기 허들(진입 패키지·한정 프로모션) 점검 필요.`);
+      else if(purDiff <= -1)
+        improveItems.push(`💡 PUR ${purDiff}%p — 평균 대비 소폭 하락, 전환 시나리오 점검 권장.`);
+    }
+
+    // ARPPU
+    if(arppuChg !== null) {
+      if(arppuChg >= 10)
+        improveItems.push(`✅ ARPPU ▲${arppuChg}% — 평균 대비 구매 단가 상승.`);
+      else if(arppuChg <= -15)
+        improveItems.push(`⚠️ ARPPU ▼${Math.abs(arppuChg)}% — 평균 대비 단가 하락. 프리미엄 패키지 노출 및 2차 구매 유도 강화 필요.`);
+      else if(arppuChg <= -8)
+        improveItems.push(`💡 ARPPU ▼${Math.abs(arppuChg)}% — 평균 대비 단가 소폭 하락, 추이 주시 권장.`);
+    }
+
+    // 매출
+    if(rPct !== null && rPct <= -15 && uPct !== null && uPct > -15)
+      improveItems.push(`⚠️ 매출 ▼${Math.abs(rPct)}% — 유입 대비 매출 효율 하락. PUR·ARPPU 취약 세그먼트 집중 개선 필요.`);
+    else if(rPct !== null && rPct >= 15)
+      improveItems.push(`✅ 매출 ▲${rPct}% — 평균 대비 매출 성장 중.`);
+
+    if(improveItems.length === 0)
+      improveItems.push('• 직전 2주 평균 대비 유의미한 차이 없음 — 현 추세 안정적, 주차 완료 후 최종 확인 권장.');
+  } else {
+    improveItems.push('• 비교 기준 데이터 없음 — 직전 주차 데이터 수집 후 분석 가능.');
+  }
+
+  const improveHtml = `<div class="fc-improve">${improveItems.join('<br>')}</div>`;
+
+  el.innerHTML = `
+    <div class="fc-analysis">
+      <div class="fc-header">📋 주간 운영 예상
+        <span class="fc-sub">${pLbl}, 직전 주 동요일 평균 비교</span>
+      </div>
+      <div class="fc-section">
+        <div class="fc-section-title">현재 성과 평가</div>
+        ${performHtml}
+      </div>
+      <div class="fc-section">
+        <div class="fc-section-title">보완 필요 사항</div>
+        ${improveHtml}
+      </div>
+    </div>
+    <div class="fc-grid">${cardsHtml}</div>`;
+}
+
+// ── 지표 분석 & 주의사항 탭
+function updateAnalysis() {
+  const el = document.getElementById('analysisContent');
+  const sorted = ALL_WEEKS.slice().sort((a,b)=>a.week_end<b.week_end?-1:1);
+  const complete = sorted.filter(w=>!w.is_partial);
+  if(complete.length < 2) {
+    el.innerHTML = '<div class="fc-no-partial">분석에 필요한 완성 주차가 2개 이상 필요합니다.</div>';
+    return;
+  }
+// SPLIT_MARKER_END
+  const latest = complete[complete.length-1];
+  const prev   = complete[complete.length-2];
+  const recent6 = complete.slice(-6);
+
+  // ── 헬퍼
+  function pctChg(a,b){ return b&&b!==0?((a-b)/Math.abs(b)*100):null; }
+  function fmtD(v,d=0){ return Number(v).toLocaleString('ko-KR',{maximumFractionDigits:d,minimumFractionDigits:d}); }
+  function fmtPct(v,d=1){ if(v==null||isNaN(v))return '-'; return (v>0?'+':'')+Number(v).toFixed(d)+'%'; }
+  function chgBadge(v,good='up'){
+    if(v===null||isNaN(v)) return '<span style="color:#bbb">-</span>';
+    const up=v>0;
+    const col=good==='up'?(up?'#00894a':'#d63031'):(up?'#d63031':'#00894a');
+    return `<span style="color:${col};font-weight:600">${up?'▲':'▼'}${Math.abs(v).toFixed(1)}%</span>`;
+  }
+
+  // ── 데이터
+  const lRe    = getSeg(latest,null), pRe = getSeg(prev,null);
+  const lShort = getSeg(latest,'복귀 (단기 <28일)')||{};
+  const pShort = getSeg(prev,  '복귀 (단기 <28일)')||{};
+  const lLong  = getSeg(latest,'복귀 (장기 ≥28일)')||{};
+  const pLong  = getSeg(prev,  '복귀 (장기 ≥28일)')||{};
+
+  const lPUR   = lRe.users      ? lRe.purchasers/lRe.users*100      : 0;
+  const pPUR   = pRe.users      ? pRe.purchasers/pRe.users*100      : 0;
+  const lARPPU = lRe.purchasers ? lRe.rev/lRe.purchasers            : 0;
+  const pARPPU = pRe.purchasers ? pRe.rev/pRe.purchasers            : 0;
+  const revChg   = pctChg(lRe.rev,   pRe.rev);
+  const userChg  = pctChg(lRe.users, pRe.users);
+  const arppuChg = pctChg(lARPPU,    pARPPU);
+  const shortChgU= pctChg(lShort.users||0, pShort.users||0);
+  const longChgU = pctChg(lLong.users||0,  pLong.users||0);
+
+  const lShortRev=lShort.rev||0, lLongRev=lLong.rev||0;
+  const lNew=(getSeg(latest,'신규')||{});
+  const pNew=(getSeg(prev,  '신규')||{});
+  const lNewRev=lNew.rev||0;
+  const lTotalRev=lShortRev+lLongRev+lNewRev;
+
+  // 복귀 유입 합산 (단기+장기)
+  const reUserChg=pctChg(lRe.users, pRe.users);
+  const reUserStatus=reUserChg!==null&&reUserChg<=-10?'warn':reUserChg!==null&&reUserChg<=-5?'caution':'ok';
+  // 신규 WoW
+  const newUserChg2=pctChg(lNew.users||0, pNew.users||0);
+
+  // 복귀(장기) ARPPU 변동성
+  const longArppuHist=recent6.map(w=>{const s=getSeg(w,'복귀 (장기 ≥28일)');return s&&s.purchasers?+s.arppu:null;}).filter(v=>v!==null);
+  let longVolStatus='ok', longVolMsg='';
+  if(longArppuHist.length>=3){
+    const mean=longArppuHist.reduce((a,b)=>a+b,0)/longArppuHist.length;
+    const std=Math.sqrt(longArppuHist.map(v=>(v-mean)**2).reduce((a,b)=>a+b,0)/longArppuHist.length);
+    const cv=mean?std/mean*100:0;
+    const lb=lLong.purchasers||0;
+    if(cv>40||lb<80){longVolStatus='warn'; longVolMsg=`ARPPU 변동계수 ${cv.toFixed(0)}% · 구매자 ${lb}명 — 소수 결제자 영향으로 수치 왜곡 가능, 단독 지표 판단 주의`;}
+    else if(cv>25)  {longVolStatus='caution'; longVolMsg=`ARPPU 변동계수 ${cv.toFixed(0)}% — 이상치 가능성, 복수 주차 평균 참고 권장`;}
+    else            {longVolMsg=`ARPPU 변동계수 ${cv.toFixed(0)}% — 안정적`;}
+  }
+
+  // 신규 유입 추세
+  const newArr=complete.map(w=>(getSeg(w,'신규')||{}).users||0);
+  const nN=newArr.length;
+  const newChgPct=pctChg(newArr[nN-1],newArr[nN-2]);
+  const newConsecDown=nN>=3&&newArr[nN-1]<newArr[nN-2]&&newArr[nN-2]<newArr[nN-3];
+  let newStatus='ok';
+  if(newConsecDown||(newChgPct!==null&&newChgPct<=-20)) newStatus='warn';
+  else if(newChgPct!==null&&newChgPct<=-10) newStatus='caution';
+
+  const shortUserStatus=shortChgU!==null&&shortChgU<=-10?'warn':shortChgU!==null&&shortChgU<=-5?'caution':'ok';
+  const longUserStatus=longChgU!==null&&longChgU<=-30?'warn':longChgU!==null&&longChgU<=-15?'caution':'ok';
+  const purStatus=lPUR>=19.1?'ok':'warn';
+  const arppuStatus=lARPPU>=28.5?'ok':'warn';
+
+  // ── 상단 내용 분석 요약
+  const statusDot = s => `<span style="display:inline-block;width:7px;height:7px;border-radius:50%;
+    background:${s==='warn'?'#d63031':s==='caution'?'#e67e22':'#00894a'};margin-right:6px;flex-shrink:0;margin-top:4px"></span>`;
+
+  // PUR 원인&제안
+  const purGoal=lPUR>=19.1?'달성':'미달';
+  const purDir=(lPUR-pPUR)>=0;
+  const purMsg=purGoal==='달성'
+    ?(purDir?'첫 결제 허들 안정':'하락 추세 주의 · 아직 목표 유지')
+    :(purDir?'개선 중 · 온보딩 패키지 지속 유지':'첫 결제 허들 개선 필요 · 온보딩 패키지 리뷰 권장');
+  // ARPPU 원인&제안
+  const arppuGoal=lARPPU>=28.5?'달성':'미달';
+  const arppuDir=arppuChg!==null&&arppuChg>=0;
+  const arppuMsg=arppuGoal==='달성'
+    ?(arppuDir?'고단가 패키지 수요 유지':'하락 추세 주의 · 아직 목표 유지')
+    :(arppuDir?'개선 중 → 제안: 프리미엄 패키지 노출 지속':'원인: 고단가 수요 부진 → 제안: 프리미엄 패키지 노출 강화 · 2차 구매 유도');
+  // 복귀 매출 원인
+  const revDriver=Math.abs(arppuChg||0)>Math.abs(userChg||0)?'ARPPU 주도':'유입 주도';
+  const revStatus=revChg!==null&&revChg<=-10?'warn':revChg!==null&&revChg<=-5?'caution':'ok';
+
+  const summaryItems = [
+    [purStatus,   `복귀 PUR <b>${lPUR.toFixed(1)}%</b> — 목표 19.1% ${purGoal} · 전주 대비 ${chgBadge(lPUR-pPUR,'up')} (${purMsg})`],
+    [arppuStatus, `복귀 ARPPU <b>$${lARPPU.toFixed(2)}</b> — 목표 $28.5 ${arppuGoal} · 전주 대비 ${chgBadge(arppuChg,'up')} (${arppuMsg})`],
+    [revStatus,   `복귀 매출 <b>$${fmtD(lRe.rev,0)}</b> — 전주 대비 ${chgBadge(revChg,'up')} (${revDriver})`],
+    [reUserStatus,(()=>{
+      const shortAbs=Math.abs(shortChgU||0), longAbs=Math.abs(longChgU||0);
+      // 전체 방향과 같은 세그먼트를 주도로 선택
+      let driver;
+      if(reUserChg!==null&&reUserChg>0){
+        // 증가 주도: 양수 방향 세그먼트 우선, 둘 다 양수면 절댓값 큰 쪽
+        const sUp=(shortChgU||0)>0, lUp=(longChgU||0)>0;
+        if(sUp&&!lUp) driver=`단기 ${fmtPct(shortChgU)}`;
+        else if(lUp&&!sUp) driver=`장기 ${fmtPct(longChgU)}`;
+        else driver=shortAbs>=longAbs?`단기 ${fmtPct(shortChgU)}`:`장기 ${fmtPct(longChgU)}`;
+      } else {
+        // 감소 주도: 더 많이 줄어든 세그먼트
+        driver=shortAbs>=longAbs?`단기 ${fmtPct(shortChgU)}`:`장기 ${fmtPct(longChgU)}`;
+      }
+      const srcTxt=reUserChg!==null&&reUserChg>0?` (${driver} 중심 증가)`:reUserChg!==null&&reUserChg<0?` (${driver} 중심 감소)`:'';
+      return `복귀 유입 <b>${fmtD(lRe.users)}명</b> — 전주 대비 ${chgBadge(reUserChg,'up')}${srcTxt} · 단기 ${fmtPct(shortChgU)} / 장기 ${fmtPct(longChgU)}${reUserStatus==='warn'?' · 리타겟팅 채널 점검 필요':reUserStatus==='caution'?' · 추세 모니터링 권장':''}`;
+    })()],
+    [newStatus,   `신규 유입 <b>${fmtD(lNew.users||0)}명</b> / 매출 <b>$${fmtD(lNew.rev||0,0)}</b> — 전주 대비 유입 ${chgBadge(newUserChg2,'up')}${newConsecDown?' (3주 연속 하락)':''}`],
+  ];
+
+  // ── 한 줄 원인 분석 요약
+  const totalUsers = lRe.users + (lNew.users||0);
+  const totalRev   = lRe.rev + lNewRev;
+  const pTotalRev  = pRe.rev + (pNew.rev||0);
+  const totalRevChg = pTotalRev > 0 ? ((totalRev - pTotalRev) / pTotalRev * 100) : null;
+
+  // 세그먼트별 매출 변화 금액 계산 → 주 요인 파악
+  const segRevDiffs = [
+    { seg:'단기', diff: (lShort.rev||0) - (pShort.rev||0) },
+    { seg:'장기', diff: (lLong.rev||0)  - (pLong.rev||0) },
+    { seg:'신규', diff: (lNew.rev||0)   - (pNew.rev||0) },
+  ];
+  // 가장 큰 매출 변화 세그먼트
+  const revMainSeg = segRevDiffs.reduce((a,b) => Math.abs(b.diff)>Math.abs(a.diff)?b:a, segRevDiffs[0]);
+  // 전체 ARPPU 변화
+  const pTotalARPPU = pRe.purchasers ? pRe.rev/pRe.purchasers : 0;
+  const arppuDelta = pTotalARPPU > 0 ? ((lARPPU - pTotalARPPU) / pTotalARPPU * 100) : null;
+  // 구매자 수 변화
+  const buyerChg = pRe.purchasers > 0 ? ((lRe.purchasers - pRe.purchasers) / pRe.purchasers * 100) : null;
+
+  let oneLiner = '';
+  {
+    if(totalRevChg !== null) {
+      const revDir = totalRevChg >= 0 ? '증가' : '감소';
+      const revAbs = Math.abs(totalRevChg).toFixed(1);
+      const uChgV  = userChg  || 0;
+      const bChgV  = buyerChg || 0;
+      const aChgV  = arppuDelta || 0;
+      const segDir = revMainSeg.diff >= 0 ? '증가' : '감소';
+
+      // 매출 = 유입 × 전환율(PUR) × 객단가(ARPPU) 분해
+      // 가장 영향력 큰 축 판별
+      const axes = [
+        { name:'유입 볼륨', chg:uChgV, abs:Math.abs(uChgV) },
+        { name:'구매 전환(PUR)', chg:bChgV, abs:Math.abs(bChgV) },
+        { name:'객단가(ARPPU)', chg:aChgV, abs:Math.abs(aChgV) },
+      ].sort((a,b) => b.abs - a.abs);
+      const top = axes[0];
+      const second = axes[1];
+
+      let insight = '';
+      if(totalRevChg < 0) {
+        // 매출 감소 케이스
+        if(top.name.includes('유입') && top.chg > 0) {
+          // 유입은 늘었는데 매출 감소 → 전환/객단가 문제
+          insight = `유입 ${Math.abs(uChgV).toFixed(0)}% 증가에도 매출 ${revAbs}% 감소 — ${revMainSeg.seg} 중심 구매 전환율 하락이 원인, 리타겟팅 오디언스 품질·구매 유도 시나리오 점검 필요`;
+        } else if(top.name.includes('유입') && top.chg < 0) {
+          // 유입 감소 주도
+          insight = `${revMainSeg.seg} 유입 감소(${Math.abs(uChgV).toFixed(0)}%↓)가 매출 ${revAbs}% 하락 주도 — 광고 집행량·채널 비딩 경쟁력 확인, 볼륨 회복 우선`;
+        } else if(top.name.includes('PUR')) {
+          // 구매 전환 하락 주도
+          if(uChgV > 15) {
+            insight = `유입 급증(${Math.abs(uChgV).toFixed(0)}%↑)으로 ${revMainSeg.seg} PUR 희석, 매출 ${revAbs}% 감소 — 비구매 유입 비중 확인, 신규 유입 채널 품질 점검`;
+          } else {
+            insight = `${revMainSeg.seg} 구매 전환율 하락이 매출 ${revAbs}% 감소 주도 — 온보딩 퍼널·첫 결제 패키지·리텐션 시나리오 재점검 필요`;
+          }
+        } else {
+          // ARPPU 하락 주도
+          insight = `${revMainSeg.seg} 객단가(ARPPU) 하락이 매출 ${revAbs}% 감소 주도 — 고가 패키지 수요 부진, 2차 구매 유도·프리미엄 노출 강화 필요`;
+        }
+      } else {
+        // 매출 증가 케이스
+        if(top.name.includes('유입')) {
+          insight = `${revMainSeg.seg} 유입 확대(${Math.abs(uChgV).toFixed(0)}%↑)가 매출 ${revAbs}% 성장 견인`;
+          if(bChgV < -5) insight += ` — 단, PUR 하락 추세이므로 유입 품질 모니터링 필요`;
+          else if(aChgV < -5) insight += ` — 단, ARPPU 하락 중이므로 객단가 방어 전략 병행 권장`;
+          else insight += ` — 유입·전환·객단가 모두 안정적, 현 전략 유지`;
+        } else if(top.name.includes('PUR')) {
+          insight = `${revMainSeg.seg} 구매 전환율 개선이 매출 ${revAbs}% 성장 주도 — 전환 시나리오 효과적, 유입 볼륨 추가 확대 여지 검토`;
+        } else {
+          insight = `${revMainSeg.seg} 객단가 상승이 매출 ${revAbs}% 성장 주도 — 프리미엄 패키지 수요 확인, 고가 구매층 리텐션 강화 권장`;
+        }
+      }
+      oneLiner = insight;
+    } else {
+      oneLiner = `매출 $${fmtD(totalRev,0)} · 유입 ${fmtD(totalUsers)}명 · PUR ${lPUR.toFixed(1)}% · ARPPU $${lARPPU.toFixed(2)}`;
+    }
+  }
+  const oneLineColor = (totalRevChg !== null && totalRevChg < -10) ? '#d63031'
+                     : (totalRevChg !== null && totalRevChg > 10) ? '#00894a' : '#333';
+
+  const summaryBlock=`
+    <div style="background:#fff;border:1px solid #e4e4e4;border-radius:10px;padding:16px 20px;margin-bottom:16px;">
+      <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:6px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;">
+        지표 분석
+        <span style="font-size:11px;font-weight:400;color:#999;margin-left:8px">${latest.week_label.replace(' (미완)','')}</span>
+      </div>
+      <div style="background:#f8f9fb;border-radius:6px;padding:10px 14px;margin-bottom:12px;font-size:13px;font-weight:600;color:${oneLineColor};line-height:1.5;">
+        ${oneLiner}
+      </div>
+      <div style="display:flex;flex-direction:column;gap:7px;">
+        ${summaryItems.map(([s,t])=>`
+          <div style="display:flex;align-items:flex-start;gap:0;font-size:12px;color:#444;line-height:1.55">
+            ${statusDot(s)}
+            <span>${t}</span>
+          </div>`).join('')}
+      </div>
+    </div>`;
+
+  // ── 복귀 합산 KPI 카드
+  // cur: 이번주값, prevVal: 전주값 문자열, note: 목표 등 부가정보
+  function kpiCard(label, cur, prevVal, note, chg, good='up'){
+    // 증감율 색상 계산
+    const chgColor=(()=>{
+      if(chg===null||isNaN(chg)) return '#bbb';
+      const up=chg>0;
+      return good==='up'?(up?'#00894a':'#d63031'):(up?'#d63031':'#00894a');
+    })();
+    const chgTxt=chg===null||isNaN(chg)?'-':((chg>0?'▲':'▼')+Math.abs(chg).toFixed(1)+'%');
+    return `<div style="background:#fff;border:1px solid #ebebeb;border-radius:8px;padding:14px 12px;text-align:center;">
+      <div style="font-size:11px;font-weight:700;color:#222;letter-spacing:.2px;margin-bottom:8px">${label}</div>
+      <div style="font-size:26px;font-weight:800;color:${chgColor};line-height:1.1;margin-bottom:6px">${chgTxt}</div>
+      <div style="font-size:11px;color:#999;line-height:1.5">
+        <span style="color:#ccc">${prevVal}</span>
+        <span style="color:#ddd;margin:0 3px">›</span>
+        <span style="color:#555;font-weight:600">${cur}</span>
+      </div>
+      ${note?`<div style="font-size:10px;color:#bbb;margin-top:3px">${note}</div>`:''}
+    </div>`;
+  }
+  const kpiSection=`
+    <div style="background:#fff;border:1px solid #e4e4e4;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;">
+        복귀 합산 핵심 지표
+        <span style="font-size:11px;font-weight:400;color:#999;margin-left:8px">전주 대비</span>
+      </div>
+      <div style="display:grid;grid-template-columns:repeat(5,1fr);gap:10px;">
+        ${kpiCard('유입자',   fmtD(lRe.users)+'명',      fmtD(pRe.users)+'명',      '',                    userChg,                              'up')}
+        ${kpiCard('구매자',   fmtD(lRe.purchasers)+'명', fmtD(pRe.purchasers)+'명', '',                    pctChg(lRe.purchasers,pRe.purchasers),'up')}
+        ${kpiCard('PUR',      lPUR.toFixed(1)+'%',        pPUR.toFixed(1)+'%',       '목표 19.1%',  lPUR-pPUR,                            'up')}
+        ${kpiCard('매출',     '$'+fmtD(lRe.rev,0),        '$'+fmtD(pRe.rev,0),       '',                    revChg,                               'up')}
+        ${kpiCard('ARPPU',    '$'+lARPPU.toFixed(2),      '$'+pARPPU.toFixed(2),     '목표 $28.5', arppuChg,                             'up')}
+      </div>
+    </div>`;
+
+  // ── 매출 구조
+  function revBar(){
+    const sp=lTotalRev?(lShortRev/lTotalRev*100):0;
+    const lp=lTotalRev?(lLongRev/lTotalRev*100):0;
+    const np=lTotalRev?(lNewRev/lTotalRev*100):0;
+    return `<div style="height:10px;border-radius:6px;overflow:hidden;display:flex;margin-bottom:10px;">
+      <div style="width:${sp}%;background:#00b894"></div>
+      <div style="width:${lp}%;background:#e17055"></div>
+      <div style="width:${np}%;background:#a29bfe"></div>
+    </div>
+    <div style="display:flex;gap:16px;flex-wrap:wrap;font-size:11px;color:#555;margin-bottom:12px;">
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#00b894;margin-right:4px;vertical-align:middle"></span>복귀(단기) ${sp.toFixed(1)}% · $${fmtD(lShortRev,0)}</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#e17055;margin-right:4px;vertical-align:middle"></span>복귀(장기) ${lp.toFixed(1)}% · $${fmtD(lLongRev,0)}</span>
+      <span><span style="display:inline-block;width:9px;height:9px;border-radius:2px;background:#a29bfe;margin-right:4px;vertical-align:middle"></span>신규 ${np.toFixed(1)}% · $${fmtD(lNewRev,0)}</span>
+    </div>`;
+  }
+  const mainDriver=Math.abs(arppuChg||0)>Math.abs(userChg||0)?'ARPPU 변화':'유입자 변화';
+  const driverTxt=revChg!==null?`전주 대비 ${fmtPct(revChg)} (${mainDriver} 주도) — 유입자 ${fmtPct(userChg)} / ARPPU ${fmtPct(arppuChg)}`:'-';
+  const kpiRows=[
+    ['PUR', lPUR.toFixed(1)+'%', '목표 19.1%', purStatus, lPUR>=19.1?'목표 달성':'복귀 첫 결제 허들 점검 필요'],
+    ['ARPPU', '$'+lARPPU.toFixed(2), '목표 $28.5', arppuStatus, lARPPU>=28.5?'목표 달성':'프리미엄 패키지 노출·2차 구매 유도 강화'],
+  ];
+  const revSection=`
+    <div style="background:#fff;border:1px solid #e4e4e4;border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+      <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;">
+        매출 구조
+        <span style="font-size:11px;font-weight:400;color:#999;margin-left:8px">${latest.week_label.replace(' (미완)','')}</span>
+      </div>
+      <div style="font-size:11px;color:#777;margin-bottom:12px;">${driverTxt}</div>
+      ${kpiRows.map(([k,v,t,s,msg])=>`
+        <div style="display:flex;align-items:center;padding:8px 0;border-top:1px solid #f5f5f5;gap:10px;">
+          <span style="font-size:11px;color:#888;width:46px;flex-shrink:0">${k}</span>
+          <span style="font-size:14px;font-weight:700;color:${s==='ok'?'#00894a':'#d63031'};width:70px;flex-shrink:0">${v}</span>
+          <span style="font-size:10px;color:#bbb;width:70px;flex-shrink:0">${t}</span>
+          <span style="display:inline-block;width:7px;height:7px;border-radius:50%;background:${s==='ok'?'#00894a':'#d63031'};flex-shrink:0"></span>
+          <span style="font-size:11px;color:#555">${msg}</span>
+        </div>`).join('')}
+    </div>`;
+
+  // ── 세그먼트 테이블 공통
+  function segSection(segLabel, title, accentColor, chgU, userStatus, volStatus, volMsg){
+    const th=(t,a='right')=>`<th style="padding:7px 12px;text-align:${a};background:#fafafa;
+      border-bottom:1px solid #eee;font-size:11px;font-weight:600;color:#888;white-space:nowrap">${t}</th>`;
+    const td=(t,a='right',bold=false,col='')=>`<td style="padding:7px 12px;text-align:${a};
+      border-bottom:1px solid #f5f5f5;font-size:12px;color:${col||( bold?'#333':'#555')};${bold?'font-weight:600':''}">${t}</td>`;
+
+    let rows='';
+    recent6.forEach((w,i,arr)=>{
+      const s=getSeg(w,segLabel); if(!s) return;
+      const ps=i>0?getSeg(arr[i-1],segLabel):null;
+      const chgU=ps?pctChg(s.users,      ps.users)      :null;
+      const chgP=ps?pctChg(s.purchasers, ps.purchasers) :null;
+      const chgR=ps?pctChg(s.rev,        ps.rev)        :null;
+      const isLast=i===arr.length-1;
+      rows+=`<tr style="${isLast?'background:#fdfdf5':''}">
+        ${td(w.week_label.replace(' (미완)',''),'left',isLast)}
+        ${td(fmtD(s.users)+'명')}
+        ${td(fmtD(s.purchasers)+'명')}
+        ${td(s.purchase_rate+'%')}
+        ${td('$'+fmtD(s.rev,0))}
+        ${td('$'+fmtD(+s.arppu,2))}
+        ${td(chgU!==null?chgBadge(chgU,'up'):'-')}
+        ${td(chgP!==null?chgBadge(chgP,'up'):'-')}
+        ${td(chgR!==null?chgBadge(chgR,'up'):'-')}
+      </tr>`;
+    });
+
+    const alertItems=[];
+    if(userStatus!=='ok') alertItems.push([userStatus,
+      userStatus==='warn'?`유입 ${fmtPct(chgU)} — 리타겟팅 채널 효율 점검 필요`:`유입 ${fmtPct(chgU)} — 추세 모니터링 권장`]);
+    if(volStatus&&volStatus!=='ok') alertItems.push([volStatus, volMsg]);
+
+    const alertHtml=alertItems.map(([s,t])=>`
+      <div style="display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid #f5f5f5;font-size:11px;color:#555">
+        <span style="width:7px;height:7px;border-radius:50%;background:${s==='warn'?'#d63031':'#e67e22'};
+          flex-shrink:0;margin-top:3px"></span>
+        <span>${t}</span>
+      </div>`).join('');
+
+    return `
+      <div style="background:#fff;border:1px solid #e4e4e4;border-left:3px solid ${accentColor};
+                  border-radius:10px;padding:16px 18px;margin-bottom:14px;">
+        <div style="font-size:12px;font-weight:700;color:#333;margin-bottom:12px;padding-bottom:10px;border-bottom:1px solid #f0f0f0;">
+          ${title}
+          <span style="font-size:11px;font-weight:400;color:#999;margin-left:8px">최근 6주 추이</span>
+        </div>
+        ${alertHtml}
+        <div style="overflow-x:auto;margin-top:${alertItems.length?'8px':'0'}">
+          <table style="width:100%;border-collapse:collapse;">
+            <thead><tr>${th('주차','left')}${th('유입')}${th('구매자')}${th('PUR')}${th('매출')}${th('ARPPU')}${th('유입 전주대비')}${th('구매자 전주대비')}${th('매출 전주대비')}</tr></thead>
+            <tbody>${rows}</tbody>
+          </table>
+        </div>
+      </div>`;
+  }
+
+  // ── 최종 렌더링
+  el.innerHTML = `
+    ${summaryBlock}
+    ${kpiSection}
+    ${revSection}
+    ${segSection('복귀 (단기 <28일)','복귀 (단기 <28일)','#00b894',shortChgU,shortUserStatus,'','')}
+    ${segSection('복귀 (장기 ≥28일)','복귀 (장기 ≥28일)','#e17055',longChgU,longUserStatus,longVolStatus,longVolMsg)}
+  `;
+}
+
+refresh();
+updateCheck();
+</script>
+</body>
+</html>
